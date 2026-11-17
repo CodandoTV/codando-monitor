@@ -2,8 +2,8 @@
 
 A DeepSeek Harness bundle that adds a **CodandoTV** panel to the Web GUI: every
 open issue in the [`CodandoTV`](https://github.com/CodandoTV) GitHub
-organization, the total stars across its repositories, and the people who
-contributed to them.
+organization, the total stars across its repositories, the latest releases, and
+the people who contributed to them.
 
 ![CodandoTV dashboard](docs/dashboard.png)
 
@@ -12,14 +12,16 @@ contributed to them.
 - A **CodandoTV** row in the left sidebar next to your sessions, with a GitHub
   mark. Selecting it opens the dashboard as a main panel.
 - Three headline numbers: open issues, summed stars, unique contributors.
+- A top-contributor strip above the feed with the five leading people and a
+  `+N` chip that expands the rest.
 - The open-issue feed **grouped by milestone**, with a repository filter, issue
   number, author, age, comment count, and labels. Each group starts with 12
   rows and one button expands every group at once.
-- A draggable divider between the issue feed and the contributor list resizes
+- A draggable divider between the issue feed and the latest releases resizes
   the issues panel; double-click restores the even split, and narrow windows
   stack the two cards.
-- The contributor list with contribution totals and repository counts, bots
-  tagged, expandable from 12 to everyone.
+- The latest-releases feed, newest first across the organization, with each
+  release's notes clamped to two lines and a per-release expand control.
 - Top repositories by stars, with language and archived/fork markers.
 - A manual **Refresh** button, a silent auto-refresh every minute, and a retry
   15 seconds after a failed section so a transient GitHub error heals itself.
@@ -76,7 +78,7 @@ caches the built bundle revision.
 ### Pin a version
 
 ```sh
-dsh plugin --profile <profile> add github:CodandoTV/codando-monitor#v0.2.0
+dsh plugin --profile <profile> add github:CodandoTV/codando-monitor#v0.3.0
 ```
 
 ### Update and uninstall
@@ -102,15 +104,16 @@ so the plugin never stores or asks for a token. It reads:
 | Repositories | `gh api --paginate orgs/CodandoTV/repos?type=all` |
 | Issues | `gh api --paginate orgs/CodandoTV/issues?state=open&filter=all` (pull requests filtered out) |
 | Contributors | `gh api repos/CodandoTV/<repo>/contributors` for every non-fork repository |
+| Releases | `gh api repos/CodandoTV/<repo>/releases?per_page=30` for every non-fork repository |
 
 Results are cached in Host memory: issues for 3 minutes, repositories for 5,
-the organization for 30, and the contributor sweep for 30. `?refresh=1` bypasses
-the cache; the panel's Refresh button uses it.
+the organization for 30, the contributor sweep for 30, and the release sweep
+for 10. `?refresh=1` bypasses the cache; the panel's Refresh button uses it.
 
 Private repositories are included when the signed-in `gh` account can see them.
-Forks are excluded from the contributor sweep so upstream authors are not
-counted as CodandoTV contributors, but their stars still count toward the total.
-The contributor sweep reads six repositories at a time, so the first paint takes
+Forks are excluded from the contributor and release sweeps so upstream authors
+and releases are not counted as CodandoTV's, but their stars still count toward
+the total. The sweeps read six repositories at a time, so the first paint takes
 a few seconds and later reads are instant until the cache expires.
 
 ### Grouping and filtering
@@ -128,14 +131,25 @@ issue list. Choosing *Todos os repositórios* restores the organization view.
 Both the filter and the expansion are page state; a refresh starts from the
 whole organization again.
 
+### Latest releases
+
+Releases from every non-fork repository are merged and sorted by publication
+date, newest first. Each row links to the release and shows its repository, tag,
+and age; when GitHub returns notes, the first two lines are shown. **Expandir
+notas / Expand notes** reveals the full notes and **Recolher notas / Collapse
+notes** returns to the preview. Eight rows show initially, and one button reveals
+the rest of the loaded releases (up to 30). Drafts are skipped; pre-releases are
+listed with a badge.
+
 ## Client routes
 
 | Route | Returns |
 | --- | --- |
 | `GET /api/codando-monitor/snapshot` | organization, repositories, stars, open issues |
 | `GET /api/codando-monitor/contributors` | deduplicated contributors and per-login totals |
+| `GET /api/codando-monitor/releases` | newest releases with notes and per-repository failures |
 
-Both are exact Fetch routes on the authenticated `/api` bridge and return JSON.
+All are exact Fetch routes on the authenticated `/api` bridge and return JSON.
 A total `gh` failure answers `503` with `{ ok: false, error }`; the panel renders
 that diagnostic instead of an empty dashboard.
 
@@ -156,5 +170,6 @@ codando-monitor/
 
 If the panel shows **Could not load GitHub data**, run `gh auth status` and
 `gh api orgs/CodandoTV` in a terminal. The panel prints the first diagnostic
-line from `gh`. A contributor card that reports a partial read still shows the
-repositories it could read; the footer names the ones that failed.
+line from `gh`. A contributor strip or releases card that reports a partial read
+still shows the data it could read; the footer names the repositories that
+failed.
