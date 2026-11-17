@@ -15,6 +15,9 @@ contributed to them.
 - The open-issue feed **grouped by milestone**, with a repository filter, issue
   number, author, age, comment count, and labels. Each group starts with 12
   rows and one button expands every group at once.
+- A draggable divider between the issue feed and the contributor list resizes
+  the issues panel; double-click restores the even split, and narrow windows
+  stack the two cards.
 - The contributor list with contribution totals and repository counts, bots
   tagged, expandable from 12 to everyone.
 - Top repositories by stars, with language and archived/fork markers.
@@ -73,7 +76,7 @@ caches the built bundle revision.
 ### Pin a version
 
 ```sh
-dsh plugin --profile <profile> add github:CodandoTV/codando-monitor#v0.1.0
+dsh plugin --profile <profile> add github:CodandoTV/codando-monitor#v0.2.0
 ```
 
 ### Update and uninstall
