@@ -1,0 +1,33 @@
+{
+  "name": "@codando/dsh-codando-monitor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CodandoTV GitHub monitor: open issues across the org, total stars, and every contributor in one dashboard panel.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "cordis.patch.yml",
+    "docs/dashboard.png",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CodandoTV/codando-monitor.git"
+  },
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  }
+}

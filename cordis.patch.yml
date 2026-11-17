@@ -1,0 +1,5 @@
+# Adds the CodandoTV monitor: a Host half that reads GitHub through the
+# signed-in `gh` CLI, and a Client half that renders the dashboard panel.
+- insert:
+    - id: codando-monitor
+      name: '@codando/dsh-codando-monitor'

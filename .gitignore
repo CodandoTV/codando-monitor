@@ -1,0 +1,6 @@
+# macOS and editor noise
+.DS_Store
+*.log
+
+# Package manager output
+node_modules/
