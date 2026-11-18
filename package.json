@@ -1,6 +1,6 @@
 {
   "name": "@codando/dsh-codando-monitor",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "CodandoTV GitHub monitor: open issues across the org, total stars, latest releases, and top contributors in one dashboard panel.",
   "type": "module",
@@ -11,12 +11,19 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "lib/index.js",
-    "lib/client.js",
+    "lib",
     "cordis.patch.yml",
     "docs/dashboard.png",
     "README.md"
   ],
+  "scripts": {
+    "build": "node scripts/build-client.mjs",
+    "build:check": "node scripts/build-client.mjs --check",
+    "test": "node scripts/build-client.mjs --check && node --test \"test/**/*.test.js\""
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/CodandoTV/codando-monitor.git"

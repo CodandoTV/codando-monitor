@@ -1,0 +1,142 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { MAX_ISSUES } from "../../lib/config.js";
+import {
+  projectContributors,
+  projectReleases,
+  projectSnapshot,
+} from "../../lib/domain/dashboard.js";
+
+const org = {
+  login: "CodandoTV",
+  name: "CodandoTV",
+  url: "https://github.com/CodandoTV",
+};
+
+const repos = [
+  { name: "alpha", url: "https://github.com/CodandoTV/alpha", stars: 10, forks: 2, language: "JS", archived: false, fork: false },
+  { name: "beta", url: "https://github.com/CodandoTV/beta", stars: 30, forks: 1, language: null, archived: true, fork: true },
+  { name: "gamma", url: "https://github.com/CodandoTV/gamma", stars: 5, forks: 0, language: "Go", archived: false, fork: false },
+];
+
+const issues = [
+  { repo: "CodandoTV/alpha" },
+  { repo: "CodandoTV/alpha" },
+  { repo: "CodandoTV/beta" },
+];
+
+test("projectSnapshot sums stars and orders the top repositories by stars", () => {
+  const snapshot = projectSnapshot({ org, repos, issues, fetchedAt: 123, warnings: [] });
+
+  assert.equal(snapshot.ok, true);
+  assert.deepEqual(snapshot.org, org);
+  assert.equal(snapshot.stars.total, 45);
+  assert.equal(snapshot.stars.forks, 3);
+  assert.equal(snapshot.stars.repoCount, 3);
+  assert.deepEqual(snapshot.stars.top, [
+    { name: "beta", url: "https://github.com/CodandoTV/beta", stars: 30, language: null, archived: true, fork: true },
+    { name: "alpha", url: "https://github.com/CodandoTV/alpha", stars: 10, language: "JS", archived: false, fork: false },
+    { name: "gamma", url: "https://github.com/CodandoTV/gamma", stars: 5, language: "Go", archived: false, fork: false },
+  ]);
+  assert.equal(snapshot.issues.total, 3);
+  assert.equal(snapshot.issues.repos, 2);
+  assert.equal(snapshot.issues.truncated, false);
+  assert.deepEqual(snapshot.issues.items, issues);
+  assert.deepEqual(snapshot.issues.byRepo, [
+    { repo: "CodandoTV/alpha", count: 2 },
+    { repo: "CodandoTV/beta", count: 1 },
+  ]);
+  assert.equal(snapshot.fetchedAt, 123);
+  assert.deepEqual(snapshot.warnings, []);
+});
+
+test("projectSnapshot falls back to an empty org view and reports warnings", () => {
+  const snapshot = projectSnapshot({
+    org: undefined,
+    repos: undefined,
+    issues: undefined,
+    fetchedAt: 0,
+    warnings: ["issues: boom"],
+  });
+
+  assert.equal(snapshot.ok, false);
+  assert.deepEqual(snapshot.org, {
+    login: "CodandoTV",
+    name: "CodandoTV",
+    url: "https://github.com/CodandoTV",
+  });
+  assert.deepEqual(snapshot.stars, { total: 0, forks: 0, repoCount: 0, top: [] });
+  assert.deepEqual(snapshot.issues, {
+    total: 0,
+    repos: 0,
+    truncated: false,
+    items: [],
+    byRepo: [],
+  });
+  assert.deepEqual(snapshot.warnings, ["issues: boom"]);
+});
+
+test("projectSnapshot flags truncation at the host issue cap", () => {
+  const capped = Array.from({ length: MAX_ISSUES }, () => ({ repo: "CodandoTV/alpha" }));
+  const snapshot = projectSnapshot({ org, repos: [], issues: capped, fetchedAt: 1, warnings: [] });
+
+  assert.equal(snapshot.issues.total, MAX_ISSUES);
+  assert.equal(snapshot.issues.truncated, true);
+  assert.deepEqual(snapshot.issues.byRepo, [{ repo: "CodandoTV/alpha", count: MAX_ISSUES }]);
+});
+
+test("projectContributors mirrors failures and warnings into ok", () => {
+  const ok = projectContributors({
+    items: [{ login: "ada" }],
+    reposScanned: 2,
+    failures: [],
+    fetchedAt: 9,
+    warnings: [],
+  });
+  assert.deepEqual(ok, {
+    ok: true,
+    total: 1,
+    items: [{ login: "ada" }],
+    reposScanned: 2,
+    failures: [],
+    fetchedAt: 9,
+    warnings: [],
+  });
+
+  assert.equal(
+    projectContributors({ items: [], reposScanned: 0, failures: ["alpha"], fetchedAt: 1, warnings: [] }).ok,
+    false,
+  );
+  assert.equal(
+    projectContributors({ items: [], reposScanned: 0, failures: [], fetchedAt: 1, warnings: ["cached"] }).ok,
+    false,
+  );
+});
+
+test("projectReleases mirrors failures and warnings into ok", () => {
+  const ok = projectReleases({
+    items: [{ id: "alpha:v1" }],
+    reposScanned: 1,
+    failures: [],
+    fetchedAt: 7,
+    warnings: [],
+  });
+  assert.deepEqual(ok, {
+    ok: true,
+    total: 1,
+    items: [{ id: "alpha:v1" }],
+    reposScanned: 1,
+    failures: [],
+    fetchedAt: 7,
+    warnings: [],
+  });
+
+  assert.equal(
+    projectReleases({ items: [], reposScanned: 0, failures: ["alpha"], fetchedAt: 1, warnings: [] }).ok,
+    false,
+  );
+  assert.equal(
+    projectReleases({ items: [], reposScanned: 0, failures: [], fetchedAt: 1, warnings: ["cached"] }).ok,
+    false,
+  );
+});

@@ -4,3 +4,4 @@
 
 # Package manager output
 node_modules/
+.pnpm-store/

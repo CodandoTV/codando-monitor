@@ -1,0 +1,4 @@
+# pnpm settings for local development. esbuild's install script only validates
+# its platform binary; allow it so `pnpm install` is quiet and reproducible.
+allowBuilds:
+  esbuild: true

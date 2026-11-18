@@ -67,18 +67,23 @@ running package operations from a terminal.
 
 ```sh
 git clone https://github.com/CodandoTV/codando-monitor.git
+cd codando-monitor
+pnpm install
 dsh plugin --profile <profile> add link:/absolute/path/to/codando-monitor
 ```
 
-Enable the bundle in **Plugins**. A linked install reads the working tree, so
-code changes apply after toggling the plugin off and on (or restarting the
-app). `lib/client.js` changes need that toggle because the Client module graph
-caches the built bundle revision.
+The client half is authored under `src/client/` and bundled into the committed
+`lib/client.js`. After editing client source, run `pnpm build`; `pnpm test`
+verifies the committed bundle is current and runs the unit tests. Enable the
+bundle in **Plugins**. A linked install reads the working tree, so code changes
+apply after toggling the plugin off and on (or restarting the app).
+`lib/client.js` changes need that toggle because the Client module graph caches
+the built bundle revision.
 
 ### Pin a version
 
 ```sh
-dsh plugin --profile <profile> add github:CodandoTV/codando-monitor#v0.3.0
+dsh plugin --profile <profile> add github:CodandoTV/codando-monitor#v0.3.1
 ```
 
 ### Update and uninstall
@@ -153,16 +158,76 @@ All are exact Fetch routes on the authenticated `/api` bridge and return JSON.
 A total `gh` failure answers `503` with `{ ok: false, error }`; the panel renders
 that diagnostic instead of an empty dashboard.
 
+## Architecture
+
+The Host (`lib/`, Node ESM) and the Client (`src/client/`, bundled to
+`lib/client.js`) are separate module trees, each split by responsibility.
+
+Host:
+
+- `lib/index.js` declares the plugin (`name`, `inject`) and starts route
+  registration; it holds no reads or payload shaping.
+- `lib/routes.js` is the HTTP boundary: the three exact Fetch routes, `?refresh=1`
+  parsing, JSON responses, and the `503` diagnostic.
+- `lib/service/monitor.js` owns the process-wide caches and the failure policy:
+  settle each read, collect warnings, fall back to stale data, throw only when
+  every source failed.
+- `lib/domain/dashboard.js` is pure projection code. It receives normalized
+  values and returns the exact JSON bodies the panel consumes.
+- `lib/data/` is the edge: the `gh` process adapter, the TTL cache, and the
+  normalized GitHub reads and repository sweeps.
+
+Dependency direction: `index → routes → service → domain`, and
+`service → data`. Nothing in `domain/` performs I/O or knows about caches.
+
+Client:
+
+- `src/client/index.js` is the only Cordis wiring: dictionaries and the sidebar
+  and main slots.
+- `src/client/ui/` holds the React components, the dashboard state hook, and
+  the shared style tokens.
+- `src/client/domain/` holds pure logic: milestone grouping and filtering,
+  release-note extraction, split clamping, and formatting.
+- `src/client/data/api.js` is the only `fetch` call.
+
+Dependency direction: `ui → {domain, data}`; `domain/` imports no React, DOM,
+or network code.
+
+`scripts/build-client.mjs` bundles `src/client/index.js` with esbuild and wraps
+the result in the single `window.__ModuleLoader__.load(...)` registration the
+DSH web loader expects. Only `react` stays external. The generated
+`lib/client.js` is committed, so installs and updates never need a build step;
+contributors rebuild it with `pnpm build`.
+
 ## Layout
 
 ```
 codando-monitor/
-├── package.json        bundle + client declarations
-├── cordis.patch.yml    inserts the plugin entry into the profile
-├── lib/index.js        Host half: gh reads, caching, JSON routes
-├── lib/client.js       Client half: sidebar entry and dashboard panel
-├── docs/dashboard.png  screenshot used above
-├── LICENSE             MIT
+├── package.json              bundle, client, build, and test declarations
+├── pnpm-lock.yaml            reproducible dev tooling
+├── pnpm-workspace.yaml       allows esbuild's install script
+├── cordis.patch.yml          inserts the plugin entry into the profile
+├── scripts/build-client.mjs  bundles src/client into lib/client.js
+├── lib/                      shipped Host half (Node ESM)
+│   ├── index.js              plugin entry: name, inject, apply
+│   ├── config.js             organization, cache TTLs, timeouts, caps
+│   ├── errors.js             readable diagnostics
+│   ├── routes.js             Fetch routes and JSON responses
+│   ├── data/                 gh adapter, TTL cache, GitHub reads
+│   ├── domain/               pure dashboard projections
+│   ├── service/              cache + failure policy
+│   └── client.js             generated Client bundle
+├── src/client/               authored Client source
+│   ├── index.js              dictionaries and slots
+│   ├── config.js             routes, timers, page sizes
+│   ├── react.js              React boundary
+│   ├── data/                 route access
+│   ├── domain/               pure client logic
+│   ├── locales/              English and Portuguese copy
+│   └── ui/                   dashboard components
+├── test/                     node:test unit and bundle tests
+├── docs/dashboard.png        screenshot used above
+├── LICENSE                   MIT
 └── .gitignore
 ```
 
