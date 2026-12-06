@@ -1,0 +1,159 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { buildMessage } from "../../src/client/domain/message.js";
+
+const DAY = 86_400_000;
+const HOUR = 3_600_000;
+
+/** Fixed clock so relative release ages stay deterministic. */
+const NOW = Date.parse("2026-12-06T12:00:00Z");
+
+function iso(offset) {
+  return new Date(NOW - offset).toISOString();
+}
+
+test("buildMessage assembles the short pt-br digest in the intended order", () => {
+  const message = buildMessage({
+    org: "CodandoTV",
+    now: NOW,
+    releases: [
+      { id: "a:v2", repo: "alpha", tag: "v2.0.0", title: "Second", publishedAt: iso(2 * DAY) },
+      { id: "b:v1", repo: "beta", tag: "v1.0.0", title: "v1.0.0", publishedAt: iso(10 * DAY) },
+      { id: "c:v3", repo: "gamma", tag: "v3.0.0", title: "Third", publishedAt: iso(1 * DAY) },
+      { id: "d:v1", repo: "delta", tag: "v1.0.0", title: "Oldest", publishedAt: iso(20 * DAY) },
+    ],
+    commits: [
+      { repo: "alpha", message: "feat: one", committedAt: iso(1 * HOUR) },
+      { repo: "alpha", message: "fix: two", committedAt: iso(2 * HOUR) },
+      { repo: "beta", message: "docs: three", committedAt: iso(3 * HOUR) },
+      { repo: "gamma", message: "chore: four", committedAt: iso(4 * HOUR) },
+      { repo: "delta", message: "test: five", committedAt: iso(5 * HOUR) },
+      { repo: "epsilon", message: "build: six", committedAt: iso(6 * HOUR) },
+    ],
+    windowDays: 7,
+    issues: 12,
+    contributors: 8,
+    stars: 340,
+  });
+
+  assert.equal(
+    message,
+    [
+      "🚀 *Novidades da CodandoTV*",
+      "",
+      "📦 *Releases*",
+      "• *gamma* v3.0.0 — Third · há 1d",
+      "• *alpha* v2.0.0 — Second · há 2d",
+      "• *beta* v1.0.0 · há 10d",
+      "",
+      "🛠️ *Código em movimento* (últimos 7 dias)",
+      "• *alpha* (2 commits): feat: one",
+      "• *beta*: docs: three",
+      "• *gamma*: chore: four",
+      "• *delta*: test: five",
+      "",
+      "🐛 12 issues abertas · 👥 8 contribuidores · ⭐ 340 estrelas",
+      "",
+      "🤖 *IA com as pessoas no centro*",
+      "A gente usa IA para potencializar o trabalho humano, não para substituí-lo.",
+      "",
+      "⭐ Dê uma estrela nos nossos repositórios: github.com/CodandoTV",
+      "🧠 Conheça o agent-skills: github.com/CodandoTV/agent-skills",
+    ].join("\n"),
+  );
+});
+
+test("buildMessage keeps only the latest release of each repository", () => {
+  const message = buildMessage({
+    now: NOW,
+    releases: [
+      { id: "a:v4", repo: "alpha", tag: "v4.0.0", title: "v4.0.0", publishedAt: iso(HOUR) },
+      { id: "a:v3", repo: "alpha", tag: "v3.0.0", title: "v3.0.0", publishedAt: iso(2 * HOUR) },
+      { id: "b:v1", repo: "beta", tag: "v1.0.0", title: "v1.0.0", publishedAt: iso(DAY) },
+    ],
+  });
+
+  assert.match(message, /• \*alpha\* v4\.0\.0/);
+  assert.doesNotMatch(message, /alpha\* v3\.0\.0/);
+  assert.match(message, /• \*beta\* v1\.0\.0/);
+});
+
+test("buildMessage prefers a real commit over a version bump for the headline", () => {
+  const message = buildMessage({
+    now: NOW,
+    commits: [
+      { repo: "alpha", message: "Bump version to 2.2.0", committedAt: iso(HOUR) },
+      { repo: "alpha", message: "feat: real change", committedAt: iso(2 * HOUR) },
+    ],
+  });
+
+  assert.match(message, /• \*alpha\* \(2 commits\): feat: real change/);
+});
+
+test("buildMessage keeps a friendly fallback when there is no recent activity", () => {
+  const message = buildMessage({ org: "CodandoTV", now: NOW });
+
+  assert.equal(
+    message,
+    [
+      "🚀 *Novidades da CodandoTV*",
+      "",
+      "_Sem novidades nas últimas semanas, mas o código segue vivo!_ 💚",
+      "",
+      "🤖 *IA com as pessoas no centro*",
+      "A gente usa IA para potencializar o trabalho humano, não para substituí-lo.",
+      "",
+      "⭐ Dê uma estrela nos nossos repositórios: github.com/CodandoTV",
+      "🧠 Conheça o agent-skills: github.com/CodandoTV/agent-skills",
+    ].join("\n"),
+  );
+});
+
+test("buildMessage always closes with the star and agent-skills call to action", () => {
+  const message = buildMessage({ org: "CodandoTV", now: NOW, issues: 3 });
+
+  assert.match(message, /⭐ Dê uma estrela nos nossos repositórios: github\.com\/CodandoTV/);
+  assert.match(
+    message,
+    /🧠 Conheça o agent-skills: github\.com\/CodandoTV\/agent-skills/,
+  );
+  assert.match(message, /IA com as pessoas no centro/);
+  assert.match(message, /potencializar o trabalho humano/);
+});
+
+test("buildMessage uses singular pt-br nouns and skips unknown counts", () => {
+  const message = buildMessage({
+    org: "CodandoTV",
+    now: NOW,
+    issues: 1,
+    contributors: 1,
+    stars: 1,
+  });
+
+  assert.match(message, /🐛 1 issue aberta · 👥 1 contribuidor · ⭐ 1 estrela/);
+  assert.doesNotMatch(buildMessage({ now: NOW, issues: 0 }), /🐛/);
+  assert.doesNotMatch(buildMessage({ now: NOW }), /👥/);
+});
+
+test("buildMessage clips long release titles and commit messages", () => {
+  const longTitle = "T".repeat(120);
+  const longCommit = `feat: ${"c".repeat(160)}`;
+  const message = buildMessage({
+    now: NOW,
+    releases: [{ repo: "alpha", tag: "v1.0.0", title: longTitle, publishedAt: iso(DAY) }],
+    commits: [{ repo: "alpha", message: longCommit, committedAt: iso(HOUR) }],
+  });
+
+  assert.ok(!message.includes(longTitle), "release title must be clipped");
+  assert.ok(!message.includes(longCommit), "commit message must be clipped");
+  assert.match(message, /…/);
+});
+
+test("buildMessage formats older releases in months", () => {
+  const message = buildMessage({
+    now: NOW,
+    releases: [{ repo: "alpha", tag: "v1.0.0", title: "v1.0.0", publishedAt: iso(65 * DAY) }],
+  });
+
+  assert.match(message, /• \*alpha\* v1\.0\.0 · há 2 meses/);
+});

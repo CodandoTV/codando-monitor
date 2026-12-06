@@ -1,23 +1,27 @@
 /** The dashboard body: header, numbers, top contributors, issues, releases, repos. */
-import { h } from "../react.js";
+import { h, useState } from "../react.js";
 import { count, plural } from "../domain/format.js";
+import { buildMessage } from "../domain/message.js";
 import { BUTTON, CARD, MUTED } from "./theme.js";
 import { StatCard } from "./primitives.js";
 import { ContributorsStrip } from "./Contributors.js";
 import { IssuesCard } from "./IssuesCard.js";
+import { MessageCard } from "./ShareMessage.js";
 import { ReleasesCard } from "./Releases.js";
 import { ReposCard } from "./ReposCard.js";
 import { SplitRow } from "./SplitRow.js";
 import { useDashboard } from "./useDashboard.js";
 
 export function MonitorPanel({ t }) {
-  const { snapshot, contributors, releases, busy, refresh } = useDashboard();
+  const { snapshot, contributors, releases, activity, busy, refresh } = useDashboard();
+  const [draft, setDraft] = useState(null);
   const data = snapshot.data;
   const org = data?.org?.login ?? "CodandoTV";
   const warnings = [
     ...(data?.warnings ?? []),
     ...(contributors.data?.warnings ?? []),
     ...(releases.data?.warnings ?? []),
+    ...(activity.data?.warnings ?? []),
   ];
   const updatedAt =
     typeof data?.fetchedAt === "number" && data.fetchedAt > 0
@@ -25,6 +29,23 @@ export function MonitorPanel({ t }) {
       : null;
   const contributorTotal =
     contributors.data?.total === undefined ? "…" : count(contributors.data.total);
+  const messageLoading =
+    releases.status === "loading" || activity.status === "loading";
+
+  const generateMessage = () => {
+    setDraft(
+      buildMessage({
+        org,
+        releases: releases.data?.items ?? [],
+        commits: activity.data?.items ?? [],
+        windowDays: activity.data?.windowDays,
+        issues: data?.issues?.total,
+        contributors: contributors.data?.total,
+        stars: data?.stars?.total,
+        now: Date.now(),
+      })
+    );
+  };
 
   return h(
     "div",
@@ -111,6 +132,17 @@ export function MonitorPanel({ t }) {
             "button",
             {
               type: "button",
+              onClick: generateMessage,
+              disabled: messageLoading,
+              title: t("message.title"),
+              style: { ...BUTTON, opacity: messageLoading ? 0.55 : 1 },
+            },
+            t("action.message")
+          ),
+          h(
+            "button",
+            {
+              type: "button",
               onClick: () => refresh(true),
               disabled: busy,
               style: { ...BUTTON, opacity: busy ? 0.55 : 1 },
@@ -119,6 +151,14 @@ export function MonitorPanel({ t }) {
           )
         )
       ),
+      draft === null
+        ? null
+        : h(MessageCard, {
+            t,
+            text: draft,
+            onChange: setDraft,
+            onClose: () => setDraft(null),
+          }),
       warnings.length > 0
         ? h(
             "div",

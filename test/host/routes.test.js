@@ -8,13 +8,14 @@ test("the host entry exposes the DSH plugin contract", () => {
   assert.deepEqual(inject, ["connection"]);
 });
 
-test("routes are the three exact monitor endpoints", () => {
+test("routes are the four exact monitor endpoints", () => {
   assert.deepEqual(
     routes.map((route) => route.path),
     [
       "/api/codando-monitor/snapshot",
       "/api/codando-monitor/contributors",
       "/api/codando-monitor/releases",
+      "/api/codando-monitor/activity",
     ],
   );
   for (const route of routes) {

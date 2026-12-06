@@ -2,8 +2,9 @@
 
 A DeepSeek Harness bundle that adds a **CodandoTV** panel to the Web GUI: every
 open issue in the [`CodandoTV`](https://github.com/CodandoTV) GitHub
-organization, the total stars across its repositories, the latest releases, and
-the people who contributed to them.
+organization, the total stars across its repositories, the latest releases, the
+people who contributed to them, and a one-click WhatsApp digest of what shipped
+lately.
 
 ![CodandoTV dashboard](docs/dashboard.png)
 
@@ -22,6 +23,12 @@ the people who contributed to them.
   stack the two cards.
 - The latest-releases feed, newest first across the organization, with each
   release's notes clamped to two lines and a per-release expand control.
+- A **Gerar mensagem / Generate message** button that drafts a short pt-br
+  WhatsApp message from the latest releases, the repositories with commits in
+  the last week, and the headline totals. The draft is editable, can be copied
+  in one click or opened straight in WhatsApp, and closes with an invitation to
+  star the repositories, the org's human-centric AI message, and the
+  `agent-skills` link.
 - Top repositories by stars, with language and archived/fork markers.
 - A manual **Refresh** button, a silent auto-refresh every minute, and a retry
   15 seconds after a failed section so a transient GitHub error heals itself.
@@ -83,7 +90,7 @@ the built bundle revision.
 ### Pin a version
 
 ```sh
-dsh plugin --profile <profile> add github:CodandoTV/codando-monitor#v0.3.1
+dsh plugin --profile <profile> add github:CodandoTV/codando-monitor#v0.4.0
 ```
 
 ### Update and uninstall
@@ -110,10 +117,12 @@ so the plugin never stores or asks for a token. It reads:
 | Issues | `gh api --paginate orgs/CodandoTV/issues?state=open&filter=all` (pull requests filtered out) |
 | Contributors | `gh api repos/CodandoTV/<repo>/contributors` for every non-fork repository |
 | Releases | `gh api repos/CodandoTV/<repo>/releases?per_page=30` for every non-fork repository |
+| Recent commits | `gh api "search/commits?q=org:CodandoTV committer-date:>=<7 days ago>"` (merge commits skipped) |
 
 Results are cached in Host memory: issues for 3 minutes, repositories for 5,
-the organization for 30, the contributor sweep for 30, and the release sweep
-for 10. `?refresh=1` bypasses the cache; the panel's Refresh button uses it.
+the organization for 30, the contributor sweep for 30, the release sweep for
+10, and the commit search for 5. `?refresh=1` bypasses the cache; the panel's
+Refresh button uses it.
 
 Private repositories are included when the signed-in `gh` account can see them.
 Forks are excluded from the contributor and release sweeps so upstream authors
@@ -146,6 +155,23 @@ notes** returns to the preview. Eight rows show initially, and one button reveal
 the rest of the loaded releases (up to 30). Drafts are skipped; pre-releases are
 listed with a badge.
 
+### WhatsApp message
+
+**Gerar mensagem / Generate message**, in the header next to Refresh, opens an
+editable card with a short digest written in Brazilian Portuguese (independent
+of the GUI language), formatted for WhatsApp with `*bold*`, bullets, and emojis.
+It covers the latest release of each repository (up to three), the repositories
+with commits in the last seven days (up to four, showing the newest meaningful
+commit and how many each repository got), and the open-issue, contributor, and
+star totals when known. The closing block invites people to star the
+repositories, says the organization uses AI with people at the center, and links
+to the `agent-skills` repository.
+
+**Copiar / Copy** writes the draft to the clipboard, keeping any edit you made;
+**Abrir no WhatsApp / Open in WhatsApp** opens `wa.me` with the text pre-filled.
+The digest is built only from data the panel already loaded, so it does not
+trigger a GitHub read of its own.
+
 ## Client routes
 
 | Route | Returns |
@@ -153,6 +179,7 @@ listed with a badge.
 | `GET /api/codando-monitor/snapshot` | organization, repositories, stars, open issues |
 | `GET /api/codando-monitor/contributors` | deduplicated contributors and per-login totals |
 | `GET /api/codando-monitor/releases` | newest releases with notes and per-repository failures |
+| `GET /api/codando-monitor/activity` | commits from the last seven days across the organization |
 
 All are exact Fetch routes on the authenticated `/api` bridge and return JSON.
 A total `gh` failure answers `503` with `{ ok: false, error }`; the panel renders
@@ -167,7 +194,7 @@ Host:
 
 - `lib/index.js` declares the plugin (`name`, `inject`) and starts route
   registration; it holds no reads or payload shaping.
-- `lib/routes.js` is the HTTP boundary: the three exact Fetch routes, `?refresh=1`
+- `lib/routes.js` is the HTTP boundary: the four exact Fetch routes, `?refresh=1`
   parsing, JSON responses, and the `503` diagnostic.
 - `lib/service/monitor.js` owns the process-wide caches and the failure policy:
   settle each read, collect warnings, fall back to stale data, throw only when
@@ -187,7 +214,8 @@ Client:
 - `src/client/ui/` holds the React components, the dashboard state hook, and
   the shared style tokens.
 - `src/client/domain/` holds pure logic: milestone grouping and filtering,
-  release-note extraction, split clamping, and formatting.
+  release-note extraction, split clamping, formatting, and the WhatsApp digest
+  builder.
 - `src/client/data/api.js` is the only `fetch` call.
 
 Dependency direction: `ui → {domain, data}`; `domain/` imports no React, DOM,

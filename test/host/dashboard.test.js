@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { MAX_ISSUES } from "../../lib/config.js";
 import {
+  projectActivity,
   projectContributors,
   projectReleases,
   projectSnapshot,
@@ -137,6 +138,28 @@ test("projectReleases mirrors failures and warnings into ok", () => {
   );
   assert.equal(
     projectReleases({ items: [], reposScanned: 0, failures: [], fetchedAt: 1, warnings: ["cached"] }).ok,
+    false,
+  );
+});
+
+test("projectActivity carries the window and mirrors warnings into ok", () => {
+  const ok = projectActivity({
+    items: [{ sha: "abc", repo: "alpha", message: "feat: ship it" }],
+    windowDays: 7,
+    fetchedAt: 11,
+    warnings: [],
+  });
+  assert.deepEqual(ok, {
+    ok: true,
+    total: 1,
+    items: [{ sha: "abc", repo: "alpha", message: "feat: ship it" }],
+    windowDays: 7,
+    fetchedAt: 11,
+    warnings: [],
+  });
+
+  assert.equal(
+    projectActivity({ items: [], windowDays: 7, fetchedAt: 1, warnings: ["cached"] }).ok,
     false,
   );
 });
