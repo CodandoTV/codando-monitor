@@ -5,7 +5,11 @@
  * Portuguese-speaking audience regardless of the language the GUI runs in.
  * This module is pure — it only formats values the panel already loaded.
  */
-import { MESSAGE_COMMITS, MESSAGE_RELEASES } from "../config.js";
+import {
+  MESSAGE_COMMITS,
+  MESSAGE_RELEASES,
+  MESSAGE_RELEASES_PER_REPO,
+} from "../config.js";
 import { shortRepo } from "./format.js";
 
 /** Collapse whitespace and cut a label at `max` characters. */
@@ -68,16 +72,21 @@ function newestReleases(releases) {
     .map((entry) => entry.release);
 }
 
-/** Keep the latest release of each repository, so one busy repo cannot fill the list. */
-function latestReleasePerRepo(releases, limit) {
-  const seen = new Set();
+/**
+ * Up to `limit` releases, newest first, with at most `perRepo` from the same
+ * repository. A repository that ships platform variants (Kotlin and Flutter,
+ * say) still gets both in, while one busy repository cannot fill the digest.
+ */
+function digestReleases(releases, limit, perRepo) {
+  const used = new Map();
   const result = [];
   for (const release of newestReleases(releases)) {
     const repo = String(
       release.repo ?? shortRepo(String(release.repoUrl ?? "")),
     ).trim();
-    if (seen.has(repo)) continue;
-    seen.add(repo);
+    const count = used.get(repo) ?? 0;
+    if (count >= perRepo) continue;
+    used.set(repo, count + 1);
     result.push(release);
     if (result.length >= limit) break;
   }
@@ -204,7 +213,11 @@ export function buildMessage({
 } = {}) {
   const name = String(org ?? "").trim() || "CodandoTV";
 
-  const releaseLines = latestReleasePerRepo(releases, MESSAGE_RELEASES)
+  const releaseLines = digestReleases(
+    releases,
+    MESSAGE_RELEASES,
+    MESSAGE_RELEASES_PER_REPO,
+  )
     .map((release) => releaseLine(release, now))
     .filter((line) => line !== null);
 

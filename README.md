@@ -90,7 +90,7 @@ the built bundle revision.
 ### Pin a version
 
 ```sh
-dsh plugin --profile <profile> add github:CodandoTV/codando-monitor#v0.4.0
+dsh plugin --profile <profile> add github:CodandoTV/codando-monitor#v0.4.1
 ```
 
 ### Update and uninstall
@@ -160,12 +160,13 @@ listed with a badge.
 **Gerar mensagem / Generate message**, in the header next to Refresh, opens an
 editable card with a short digest written in Brazilian Portuguese (independent
 of the GUI language), formatted for WhatsApp with `*bold*`, bullets, and emojis.
-It covers the latest release of each repository (up to three), the repositories
-with commits in the last seven days (up to four, showing the newest meaningful
-commit and how many each repository got), and the open-issue, contributor, and
-star totals when known. The closing block invites people to star the
-repositories, says the organization uses AI with people at the center, and links
-to the `agent-skills` repository.
+It covers the latest releases across the organization (up to four lines, at most
+two per repository, so platform variants such as Kotlin and Flutter both make
+it), the repositories with commits in the last seven days (up to four, showing
+the newest meaningful commit and how many each repository got), and the
+open-issue, contributor, and star totals when known. The closing block invites
+people to star the repositories, says the organization uses AI with people at
+the center, and links to the `agent-skills` repository.
 
 **Copiar / Copy** writes the draft to the clipboard, keeping any edit you made;
 **Abrir no WhatsApp / Open in WhatsApp** opens `wa.me` with the text pre-filled.

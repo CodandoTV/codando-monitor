@@ -45,6 +45,7 @@ test("buildMessage assembles the short pt-br digest in the intended order", () =
       "• *gamma* v3.0.0 — Third · há 1d",
       "• *alpha* v2.0.0 — Second · há 2d",
       "• *beta* v1.0.0 · há 10d",
+      "• *delta* v1.0.0 — Oldest · há 20d",
       "",
       "🛠️ *Código em movimento* (últimos 7 dias)",
       "• *alpha* (2 commits): feat: one",
@@ -63,19 +64,72 @@ test("buildMessage assembles the short pt-br digest in the intended order", () =
   );
 });
 
-test("buildMessage keeps only the latest release of each repository", () => {
+test("buildMessage keeps at most two releases of each repository", () => {
   const message = buildMessage({
     now: NOW,
     releases: [
       { id: "a:v4", repo: "alpha", tag: "v4.0.0", title: "v4.0.0", publishedAt: iso(HOUR) },
       { id: "a:v3", repo: "alpha", tag: "v3.0.0", title: "v3.0.0", publishedAt: iso(2 * HOUR) },
+      { id: "a:v2", repo: "alpha", tag: "v2.0.0", title: "v2.0.0", publishedAt: iso(3 * HOUR) },
       { id: "b:v1", repo: "beta", tag: "v1.0.0", title: "v1.0.0", publishedAt: iso(DAY) },
     ],
   });
 
   assert.match(message, /• \*alpha\* v4\.0\.0/);
-  assert.doesNotMatch(message, /alpha\* v3\.0\.0/);
+  assert.match(message, /• \*alpha\* v3\.0\.0/);
+  assert.doesNotMatch(message, /alpha\* v2\.0\.0/);
   assert.match(message, /• \*beta\* v1\.0\.0/);
+});
+
+test("buildMessage includes the Kotlin and Flutter releases of one repository", () => {
+  const message = buildMessage({
+    now: NOW,
+    releases: [
+      {
+        id: "jujubaSVG:jujubasvg-flutter-2.1.0",
+        repo: "jujubaSVG",
+        tag: "jujubasvg-flutter-2.1.0",
+        title: "jujubasvg-flutter-2.1.0",
+        publishedAt: iso(2_000),
+      },
+      {
+        id: "jujubaSVG:jujubasvg-kotlin-2.1.0",
+        repo: "jujubaSVG",
+        tag: "jujubasvg-kotlin-2.1.0",
+        title: "jujubasvg-kotlin-2.1.0",
+        publishedAt: iso(5_000),
+      },
+      {
+        id: "popcorn:v3",
+        repo: "popcorn-guineapig",
+        tag: "v3.4.0",
+        title: "v3.4.0",
+        publishedAt: iso(20 * DAY),
+      },
+    ],
+  });
+
+  assert.match(message, /• \*jujubaSVG\* jujubasvg-flutter-2\.1\.0 · agora/);
+  assert.match(message, /• \*jujubaSVG\* jujubasvg-kotlin-2\.1\.0 · agora/);
+  assert.match(message, /• \*popcorn-guineapig\* v3\.4\.0/);
+});
+
+test("buildMessage caps the release list at four lines", () => {
+  const releases = ["alpha", "beta", "gamma", "delta", "epsilon"].map(
+    (repo, index) => ({
+      id: `${repo}:v1`,
+      repo,
+      tag: "v1.0.0",
+      title: "v1.0.0",
+      publishedAt: iso((index + 1) * HOUR),
+    }),
+  );
+
+  const message = buildMessage({ now: NOW, releases });
+
+  assert.match(message, /• \*alpha\* v1\.0\.0/);
+  assert.match(message, /• \*delta\* v1\.0\.0/);
+  assert.doesNotMatch(message, /• \*epsilon\* v1\.0\.0/);
 });
 
 test("buildMessage prefers a real commit over a version bump for the headline", () => {

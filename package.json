@@ -1,6 +1,6 @@
 {
   "name": "@codando/dsh-codando-monitor",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "CodandoTV GitHub monitor: open issues across the org, total stars, latest releases, top contributors, and a WhatsApp digest in one dashboard panel.",
   "type": "module",
