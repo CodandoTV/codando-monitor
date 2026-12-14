@@ -1,28 +1,39 @@
 {
   "name": "@codando/dsh-codando-monitor",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "private": true,
-  "description": "CodandoTV GitHub monitor: open issues across the org, total stars, latest releases, top contributors, and a WhatsApp digest in one dashboard panel.",
+  "description": "CodandoTV GitHub monitor: open issues across the org, pull requests awaiting review, total stars, latest releases, top contributors, a WhatsApp digest, and a LinkedIn post panel.",
   "type": "module",
   "main": "lib/index.js",
+  "bin": {
+    "codando-monitor": "./bin/codando-monitor.mjs"
+  },
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
+    "./server": "./lib/server.js",
     "./package.json": "./package.json"
   },
   "files": [
+    "bin",
     "lib",
     "cordis.patch.yml",
     "docs/dashboard.png",
     "README.md"
   ],
   "scripts": {
-    "build": "node scripts/build-client.mjs",
-    "build:check": "node scripts/build-client.mjs --check",
-    "test": "node scripts/build-client.mjs --check && node --test \"test/**/*.test.js\""
+    "build:client": "node scripts/build-client.mjs",
+    "build:desktop": "node scripts/build-standalone.mjs",
+    "build": "node scripts/build-client.mjs && node scripts/build-standalone.mjs",
+    "build:check": "node scripts/build-client.mjs --check && node scripts/build-standalone.mjs --check",
+    "start": "node bin/codando-monitor.mjs",
+    "install:macos-app": "node scripts/install-macos-app.mjs",
+    "test": "node scripts/build-client.mjs --check && node scripts/build-standalone.mjs --check && node --test \"test/**/*.test.js\""
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "repository": {
     "type": "git",

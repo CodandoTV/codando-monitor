@@ -8,6 +8,7 @@ import {
   issuesTarget,
 } from "../../src/client/domain/issues.js";
 import { noteLines } from "../../src/client/domain/notes.js";
+import { pullsTarget } from "../../src/client/domain/pulls.js";
 import { clampRatio, SPLIT_DEFAULT } from "../../src/client/domain/split.js";
 
 const issues = [
@@ -52,6 +53,13 @@ test("issueCounts applies the group page size and reports truncation", () => {
 test("issuesTarget points at the organization or the filtered repository", () => {
   assert.equal(issuesTarget("CodandoTV", "all"), "https://github.com/orgs/CodandoTV/issues");
   assert.equal(issuesTarget("CodandoTV", "CodandoTV/alpha"), "https://github.com/CodandoTV/alpha/issues");
+});
+
+test("pullsTarget points at the organization-wide open pull-request search", () => {
+  assert.equal(
+    pullsTarget("CodandoTV"),
+    "https://github.com/search?q=org%3ACodandoTV%20is%3Apr%20is%3Aopen&type=pullrequests",
+  );
 });
 
 test("clampRatio keeps both cards above their minimum and falls back when impossible", () => {
