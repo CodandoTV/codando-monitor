@@ -1,8 +1,12 @@
 /**
- * The WhatsApp share card: an editable draft of the generated digest with
- * copy-to-clipboard and open-in-WhatsApp actions. The copy stays in Portuguese
- * because the message itself is pt-br; the surrounding controls follow the GUI
- * language through `t`.
+ * The share card: an editable draft of a generated message with
+ * copy-to-clipboard and open-in-network actions. The copy stays in Portuguese
+ * because the messages themselves are pt-br; the surrounding controls follow
+ * the GUI language through `t`.
+ *
+ * WhatsApp renders this card on demand with the default props. The LinkedIn
+ * panel keeps one mounted and passes its own title, hint, accent, and generate
+ * action.
  */
 import { h, useEffect, useRef, useState } from "../react.js";
 import { BUTTON, CARD, MUTED } from "./theme.js";
@@ -33,7 +37,26 @@ async function copyText(text) {
   if (!copied) throw new Error("copy failed");
 }
 
-export function MessageCard({ t, text, onChange, onClose }) {
+export function MessageCard({
+  t,
+  text,
+  onChange,
+  onClose,
+  title = t("message.title"),
+  hint = t("message.hint"),
+  openHref,
+  openLabel = t("message.whatsapp"),
+  accent = "#25d366",
+  rows = 12,
+  onGenerate,
+  generating = false,
+  onClear,
+  clearLabel = t("message.close"),
+  closeLabel = t("message.close"),
+  emptyHint,
+  generateLabel = "Generate",
+  regenerateLabel = "Regenerate",
+}) {
   const [status, setStatus] = useState("idle");
   const timer = useRef(null);
 
@@ -59,17 +82,19 @@ export function MessageCard({ t, text, onChange, onClose }) {
     }
   };
 
-  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  const hasText = text !== "";
+  const showEditor = hasText || onGenerate === undefined;
+  const href = openHref ?? `https://wa.me/?text=${encodeURIComponent(text)}`;
 
   return h(
     "section",
     {
       style: {
         ...CARD,
-        borderColor: "color-mix(in srgb, #25d366 45%, transparent)",
-        background: "color-mix(in srgb, #25d366 6%, transparent)",
+        borderColor: `color-mix(in srgb, ${accent} 45%, transparent)`,
+        background: `color-mix(in srgb, ${accent} 6%, transparent)`,
       },
-      "aria-label": t("message.title"),
+      "aria-label": title,
     },
     h(
       "div",
@@ -81,78 +106,133 @@ export function MessageCard({ t, text, onChange, onClose }) {
           flexWrap: "wrap",
         },
       },
-      h("h2", { style: { margin: 0, fontSize: 14.5, fontWeight: 650 } }, t("message.title")),
-      h("span", { style: { ...MUTED, fontSize: 12.5 } }, t("message.hint")),
+      h("h2", { style: { margin: 0, fontSize: 14.5, fontWeight: 650 } }, title),
+      h("span", { style: { ...MUTED, fontSize: 12.5 } }, hint),
       h(
-        "button",
+        "div",
         {
-          type: "button",
-          onClick: onClose,
           style: {
-            ...BUTTON,
             marginLeft: "auto",
-            padding: "3px 9px",
-            fontSize: 11.5,
-            background: "transparent",
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            flexWrap: "wrap",
           },
         },
-        t("message.close"),
+        onGenerate === undefined
+          ? null
+          : h(
+              "button",
+              {
+                type: "button",
+                onClick: onGenerate,
+                disabled: generating,
+                style: { ...BUTTON, opacity: generating ? 0.55 : 1 },
+              },
+              hasText ? regenerateLabel : generateLabel,
+            ),
+        onClear === undefined || !hasText
+          ? null
+          : h(
+              "button",
+              {
+                type: "button",
+                onClick: onClear,
+                style: {
+                  ...BUTTON,
+                  padding: "3px 9px",
+                  fontSize: 11.5,
+                  background: "transparent",
+                },
+              },
+              clearLabel,
+            ),
+        onClose === undefined
+          ? null
+          : h(
+              "button",
+              {
+                type: "button",
+                onClick: onClose,
+                style: {
+                  ...BUTTON,
+                  padding: "3px 9px",
+                  fontSize: 11.5,
+                  background: "transparent",
+                },
+              },
+              closeLabel,
+            ),
       ),
     ),
-    h("textarea", {
-      value: text,
-      onChange: (event) => onChange(event.target.value),
-      spellCheck: false,
-      rows: 12,
-      "aria-label": t("message.title"),
-      style: {
-        marginTop: 10,
-        width: "100%",
-        boxSizing: "border-box",
-        resize: "vertical",
-        fontFamily: "inherit",
-        fontSize: 13,
-        lineHeight: 1.6,
-        padding: "12px 14px",
-        borderRadius: 10,
-        border: "1px solid color-mix(in srgb, currentColor 18%, transparent)",
-        background: "color-mix(in srgb, currentColor 4%, transparent)",
-        color: "inherit",
-      },
-    }),
-    h(
-      "div",
-      {
-        style: {
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-          flexWrap: "wrap",
-          marginTop: 10,
-        },
-      },
-      h(
-        "button",
-        { type: "button", onClick: copy, style: BUTTON },
-        status === "copied" ? t("message.copied") : t("message.copy"),
-      ),
-      h(
-        "a",
-        {
-          href: whatsappUrl,
-          target: "_blank",
-          rel: "noreferrer",
+    showEditor
+      ? h("textarea", {
+          value: text,
+          onChange: (event) => onChange(event.target.value),
+          spellCheck: false,
+          rows,
+          "aria-label": title,
           style: {
-            ...BUTTON,
-            display: "inline-block",
-            textDecoration: "none",
+            marginTop: 10,
+            width: "100%",
+            boxSizing: "border-box",
+            resize: "vertical",
+            fontFamily: "inherit",
+            fontSize: 13,
+            lineHeight: 1.6,
+            padding: "12px 14px",
+            borderRadius: 10,
+            border: "1px solid color-mix(in srgb, currentColor 18%, transparent)",
+            background: "color-mix(in srgb, currentColor 4%, transparent)",
+            color: "inherit",
           },
-        },
-        t("message.whatsapp"),
-      ),
-      status === "failed"
-        ? h("span", { style: { ...MUTED, fontSize: 12 } }, t("message.copyFailed"))
-        : null
-    )
+        })
+      : emptyHint === undefined
+        ? null
+        : h(
+            "div",
+            { style: { ...MUTED, fontSize: 12.5, marginTop: 10 } },
+            emptyHint,
+          ),
+    showEditor
+      ? h(
+          "div",
+          {
+            style: {
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              flexWrap: "wrap",
+              marginTop: 10,
+            },
+          },
+          h(
+            "button",
+            { type: "button", onClick: copy, style: BUTTON },
+            status === "copied" ? t("message.copied") : t("message.copy"),
+          ),
+          h(
+            "a",
+            {
+              href,
+              target: "_blank",
+              rel: "noreferrer",
+              style: {
+                ...BUTTON,
+                display: "inline-block",
+                textDecoration: "none",
+              },
+            },
+            openLabel,
+          ),
+          status === "failed"
+            ? h(
+                "span",
+                { style: { ...MUTED, fontSize: 12 } },
+                t("message.copyFailed"),
+              )
+            : null,
+        )
+      : null,
   );
 }
