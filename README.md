@@ -2,10 +2,9 @@
 
 A DeepSeek Harness bundle that adds a **CodandoTV** panel to the Web GUI: every
 open issue in the [`CodandoTV`](https://github.com/CodandoTV) GitHub
-organization, the pull requests waiting for a maintainer review, the total stars
-across its repositories, the latest releases, the people who contributed to
-them, a one-click WhatsApp digest, and a LinkedIn post panel built from the same
-releases.
+organization, the total stars across its repositories, the latest releases, the
+people who contributed to them, and a one-click WhatsApp digest of what shipped
+lately.
 
 ![CodandoTV dashboard](docs/dashboard.png)
 
@@ -13,15 +12,9 @@ releases.
 
 - A **CodandoTV** row in the left sidebar next to your sessions, with a GitHub
   mark. Selecting it opens the dashboard as a main panel.
-- Four headline numbers: open issues, pull requests awaiting review, summed
-  stars, and unique contributors.
+- Three headline numbers: open issues, summed stars, unique contributors.
 - A top-contributor strip above the feed with the five leading people and a
   `+N` chip that expands the rest.
-- A pull-request review queue: open, non-draft pull requests from people (bot
-  accounts such as Renovate and Dependabot are excluded) with no current
-  approval, oldest first. Each row shows its repository, number, author, age,
-  and a changes-requested marker; five rows show initially and one button
-  reveals the rest.
 - The open-issue feed **grouped by milestone**, with a repository filter, issue
   number, author, age, comment count, and labels. Each group starts with 12
   rows and one button expands every group at once.
@@ -30,19 +23,12 @@ releases.
   stack the two cards.
 - The latest-releases feed, newest first across the organization, with each
   release's notes clamped to two lines and a per-release expand control.
-- A **Mensagem para o WhatsApp / WhatsApp message** panel below the headline
-  numbers that drafts a short pt-br WhatsApp message from the latest releases,
-  the repositories with commits in the last week, and the headline totals. The
-  draft opens with `🚀 *Novidades do CodandoTV*`, is editable, can be copied in
-  one click or opened straight in WhatsApp, and closes with an invitation to
+- A **Gerar mensagem / Generate message** button that drafts a short pt-br
+  WhatsApp message from the latest releases, the repositories with commits in
+  the last week, and the headline totals. The draft is editable, can be copied
+  in one click or opened straight in WhatsApp, and closes with an invitation to
   star the repositories, the org's human-centric AI message, and the
-  `agent-skills` link. The **Gerar mensagem / Generate message** and **Gerar
-  novamente / Regenerate** buttons live inside the panel.
-- A **Post para o LinkedIn / LinkedIn post** panel below the headline numbers
-  that drafts a plain-text pt-br post with a short intro, up to three releases
-  (repository, tag, a one-line pt-br description, and the release link), and the
-  same star and `agent-skills` closing. The post is editable, can be copied in
-  one click, and opens LinkedIn's composer with a best-effort prefill.
+  `agent-skills` link.
 - Top repositories by stars, with language and archived/fork markers.
 - A manual **Refresh** button, a silent auto-refresh every minute, and a retry
   15 seconds after a failed section so a transient GitHub error heals itself.
@@ -104,7 +90,7 @@ the built bundle revision.
 ### Pin a version
 
 ```sh
-dsh plugin --profile <profile> add github:CodandoTV/codando-monitor#v0.5.0
+dsh plugin --profile <profile> add github:CodandoTV/codando-monitor#v0.4.1
 ```
 
 ### Update and uninstall
@@ -112,60 +98,6 @@ dsh plugin --profile <profile> add github:CodandoTV/codando-monitor#v0.5.0
 Git installs are not part of the registry update flow. To update, remove the
 bundle in **Plugins** and install it again, or run the `add` command for the
 new tag or commit. To uninstall, use **Remove** on the bundle in **Plugins**.
-
-## Standalone Desktop App (Local Node Server)
-
-You can run the exact same dashboard outside DeepSeek Harness as a lightweight
-local desktop app with zero runtime dependencies.
-
-### Requirements
-
-- Node.js 18+ and the GitHub CLI (`gh`) signed in (`gh auth status`).
-
-### Launch
-
-```sh
-node bin/codando-monitor.mjs
-# or
-npm start
-```
-
-The launcher binds a loopback-only HTTP server on `http://127.0.0.1:4317` and
-opens a chromeless desktop window (`--app` mode when Chrome, Brave, Edge,
-Chromium, or Vivaldi is installed; otherwise your default browser). Launching it
-a second time reuses the running server instead of failing on the port.
-
-#### CLI options
-
-- `-p, --port <port>`: bind a custom port on `127.0.0.1` (or set `PORT`).
-- `--browser`: open in a regular browser tab instead of an app window.
-- `--no-open`: start the server without launching a browser window.
-
-#### Pin to Dock / Install as App
-
-- **Any Chromium browser or Safari (macOS):** open `http://127.0.0.1:4317` and
-  choose **Install App** (Chrome/Edge/Brave) or **File → Add to Dock** (Safari)
-  using the built-in Web App Manifest.
-- **macOS `.app` launcher (Spotlight & Dock):**
-
-```sh
-node scripts/install-macos-app.mjs
-```
-
-This creates `~/Applications/CodandoTV Monitor.app`, which launches the local
-server and opens the dashboard directly from Spotlight or the Dock.
-
-#### Rebuilding the standalone bundle
-
-After editing `src/client/` or `src/standalone/`, run:
-
-```sh
-npm run build
-```
-
-This rebuilds both `lib/client.js` (DSH plugin) and `lib/standalone/app.js`
-(offline standalone desktop bundle). `npm test` checks that both bundles match
-the source tree and runs the full unit test suite.
 
 ### Security
 
@@ -183,15 +115,14 @@ so the plugin never stores or asks for a token. It reads:
 | Organization | `gh api orgs/CodandoTV` |
 | Repositories | `gh api --paginate orgs/CodandoTV/repos?type=all` |
 | Issues | `gh api --paginate orgs/CodandoTV/issues?state=open&filter=all` (pull requests filtered out) |
-| Pull requests | `gh api graphql` searching `org:CodandoTV is:pr is:open` for the author type and review state (bot accounts excluded) |
 | Contributors | `gh api repos/CodandoTV/<repo>/contributors` for every non-fork repository |
 | Releases | `gh api repos/CodandoTV/<repo>/releases?per_page=30` for every non-fork repository |
 | Recent commits | `gh api "search/commits?q=org:CodandoTV committer-date:>=<7 days ago>"` (merge commits skipped) |
 
-Results are cached in Host memory: issues and pull requests for 3 minutes,
-repositories for 5, the organization for 30, the contributor sweep for 30, the
-release sweep for 10, and the commit search for 5. `?refresh=1` bypasses the
-cache; the panel's Refresh button uses it.
+Results are cached in Host memory: issues for 3 minutes, repositories for 5,
+the organization for 30, the contributor sweep for 30, the release sweep for
+10, and the commit search for 5. `?refresh=1` bypasses the cache; the panel's
+Refresh button uses it.
 
 Private repositories are included when the signed-in `gh` account can see them.
 Forks are excluded from the contributor and release sweeps so upstream authors
@@ -224,74 +155,29 @@ notes** returns to the preview. Eight rows show initially, and one button reveal
 the rest of the loaded releases (up to 30). Drafts are skipped; pre-releases are
 listed with a badge.
 
-### Pull requests to review
-
-The review queue counts open pull requests authored by people that have no
-current approval. GitHub App bots (Renovate, Dependabot, …) are excluded by
-their GraphQL author type, and drafts are hidden. An earlier approval followed
-by a changes-requested review does not count as approved, so that pull request
-stays in the queue and its row carries a **changes requested / mudanças
-solicitadas** badge. Rows are ordered oldest first; five show initially and
-**Ver todos / Show all** reveals the rest. The heading links to the
-organization-wide open-pull-request search on GitHub.
-
-The queue reads one GraphQL search page capped at 100 open pull requests. When
-the organization has more, the card says only the first 100 are considered. A
-failed read shows a warning and the card's error line instead of a misleading
-zero.
-
 ### WhatsApp message
 
-The **Mensagem para o WhatsApp / WhatsApp message** panel sits below the
-headline numbers, just above the LinkedIn post panel, and is always visible.
-**Gerar mensagem / Generate message** drafts an editable card with a short digest
-written in Brazilian Portuguese (independent of the GUI language), formatted for
-WhatsApp with `*bold*`, bullets, and emojis.
-The digest opens with `🚀 *Novidades do CodandoTV*` and covers the latest
-releases across the organization (up to four lines, at most two per repository,
-so platform variants such as Kotlin and Flutter both make it), the repositories
-with commits in the last seven days (up to four, showing how many commits each
-repository got), and the open-issue, contributor, and star totals when known.
-The digest keeps raw English commit subjects out of the copy; the commit count
-still shows which repositories moved. The closing block invites people to star
-the repositories, says the organization uses AI with people at the center, and
-links to the `agent-skills` repository.
+**Gerar mensagem / Generate message**, in the header next to Refresh, opens an
+editable card with a short digest written in Brazilian Portuguese (independent
+of the GUI language), formatted for WhatsApp with `*bold*`, bullets, and emojis.
+It covers the latest releases across the organization (up to four lines, at most
+two per repository, so platform variants such as Kotlin and Flutter both make
+it), the repositories with commits in the last seven days (up to four, showing
+the newest meaningful commit and how many each repository got), and the
+open-issue, contributor, and star totals when known. The closing block invites
+people to star the repositories, says the organization uses AI with people at
+the center, and links to the `agent-skills` repository.
 
 **Copiar / Copy** writes the draft to the clipboard, keeping any edit you made;
 **Abrir no WhatsApp / Open in WhatsApp** opens `wa.me` with the text pre-filled.
-**Limpar / Clear** returns to the empty state and **Gerar novamente /
-Regenerate** rebuilds the draft from the latest data. The digest is built only
-from data the panel already loaded, so it does not trigger a GitHub read of its
-own.
-
-### LinkedIn post
-
-The **Post para o LinkedIn / LinkedIn post** panel sits just below the WhatsApp
-panel and is always visible. **Gerar post / Generate post** drafts a
-plain-text, Brazilian Portuguese post from the releases already loaded:
-
-- The headline `🚀 Novidades do CodandoTV` and the short pt-br intro
-  `Confira as novidades mais recentes dos nossos projetos:`.
-- Up to three releases, at most two from the same repository, newest first. Each
-  block shows the repository and tag, the relative age, a one-line pt-br
-  description, and the full release URL. Pre-releases get a "prévia" sentence;
-  other releases say a new version was published. Raw release notes are not
-  copied into the post because they are usually written in English.
-- The star and `agent-skills` closing links.
-
-The draft is editable. **Copiar / Copy** keeps any edit, and **Abrir LinkedIn /
-Open LinkedIn** opens LinkedIn's composer with a best-effort `text=` prefill;
-because LinkedIn can ignore that parameter, the panel's hint and copy button
-remain the reliable path. **Limpar / Clear** returns to the empty state and
-**Gerar novamente / Regenerate** rebuilds the draft from the latest data. With
-no releases, the panel still drafts a short fallback with the organization link.
-Like the WhatsApp digest, the LinkedIn post triggers no GitHub read of its own.
+The digest is built only from data the panel already loaded, so it does not
+trigger a GitHub read of its own.
 
 ## Client routes
 
 | Route | Returns |
 | --- | --- |
-| `GET /api/codando-monitor/snapshot` | organization, repositories, stars, open issues, pull requests awaiting review |
+| `GET /api/codando-monitor/snapshot` | organization, repositories, stars, open issues |
 | `GET /api/codando-monitor/contributors` | deduplicated contributors and per-login totals |
 | `GET /api/codando-monitor/releases` | newest releases with notes and per-repository failures |
 | `GET /api/codando-monitor/activity` | commits from the last seven days across the organization |
@@ -317,8 +203,7 @@ Host:
 - `lib/domain/dashboard.js` is pure projection code. It receives normalized
   values and returns the exact JSON bodies the panel consumes.
 - `lib/data/` is the edge: the `gh` process adapter, the TTL cache, and the
-  normalized GitHub reads (REST and the GraphQL pull-request search) and
-  repository sweeps.
+  normalized GitHub reads and repository sweeps.
 
 Dependency direction: `index → routes → service → domain`, and
 `service → data`. Nothing in `domain/` performs I/O or knows about caches.
@@ -330,8 +215,8 @@ Client:
 - `src/client/ui/` holds the React components, the dashboard state hook, and
   the shared style tokens.
 - `src/client/domain/` holds pure logic: milestone grouping and filtering,
-  release-note extraction, split clamping, formatting, the pull-request search
-  link, and the WhatsApp and LinkedIn message builders.
+  release-note extraction, split clamping, formatting, and the WhatsApp digest
+  builder.
 - `src/client/data/api.js` is the only `fetch` call.
 
 Dependency direction: `ui → {domain, data}`; `domain/` imports no React, DOM,
@@ -347,38 +232,29 @@ contributors rebuild it with `pnpm build`.
 
 ```
 codando-monitor/
-├── package.json              bundle, client, desktop, build, and test declarations
+├── package.json              bundle, client, build, and test declarations
 ├── pnpm-lock.yaml            reproducible dev tooling
 ├── pnpm-workspace.yaml       allows esbuild's install script
 ├── cordis.patch.yml          inserts the plugin entry into the profile
-├── bin/
-│   └── codando-monitor.mjs   local desktop app launcher (127.0.0.1 + --app window)
-├── scripts/
-│   ├── build-client.mjs      bundles src/client into lib/client.js
-│   ├── build-standalone.mjs  bundles src/standalone + React into lib/standalone/app.js
-│   └── install-macos-app.mjs generates ~/Applications/CodandoTV Monitor.app
+├── scripts/build-client.mjs  bundles src/client into lib/client.js
 ├── lib/                      shipped Host half (Node ESM)
 │   ├── index.js              plugin entry: name, inject, apply
 │   ├── config.js             organization, cache TTLs, timeouts, caps
 │   ├── errors.js             readable diagnostics
 │   ├── routes.js             Fetch routes and JSON responses
-│   ├── server.js             loopback node:http server for standalone desktop mode
 │   ├── data/                 gh adapter, TTL cache, GitHub reads
 │   ├── domain/               pure dashboard projections
 │   ├── service/              cache + failure policy
-│   ├── client.js             generated DSH Client bundle
-│   └── standalone/app.js     generated offline standalone desktop bundle
-├── src/
-│   ├── client/               authored Client source (shared by DSH and desktop)
-│   │   ├── index.js          dictionaries and slots
-│   │   ├── config.js         routes, timers, page sizes
-│   │   ├── react.js          React boundary
-│   │   ├── data/             route access
-│   │   ├── domain/           pure client logic
-│   │   ├── locales/          English and Portuguese copy
-│   │   └── ui/               dashboard components
-│   └── standalone/           standalone shell (i18n, theme/language bar, React root)
-├── test/                     node:test unit, server, and bundle tests
+│   └── client.js             generated Client bundle
+├── src/client/               authored Client source
+│   ├── index.js              dictionaries and slots
+│   ├── config.js             routes, timers, page sizes
+│   ├── react.js              React boundary
+│   ├── data/                 route access
+│   ├── domain/               pure client logic
+│   ├── locales/              English and Portuguese copy
+│   └── ui/                   dashboard components
+├── test/                     node:test unit and bundle tests
 ├── docs/dashboard.png        screenshot used above
 ├── LICENSE                   MIT
 └── .gitignore

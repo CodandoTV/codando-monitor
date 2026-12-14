@@ -1,14 +1,12 @@
-/** The dashboard body: header, numbers, top contributors, pull requests, issues, releases, repos. */
+/** The dashboard body: header, numbers, top contributors, issues, releases, repos. */
 import { h, useState } from "../react.js";
-import { LINKEDIN_SHARE_URL } from "../config.js";
 import { count, plural } from "../domain/format.js";
-import { buildLinkedInMessage, buildMessage } from "../domain/message.js";
+import { buildMessage } from "../domain/message.js";
 import { BUTTON, CARD, MUTED } from "./theme.js";
 import { StatCard } from "./primitives.js";
 import { ContributorsStrip } from "./Contributors.js";
 import { IssuesCard } from "./IssuesCard.js";
 import { MessageCard } from "./ShareMessage.js";
-import { PullRequestsCard } from "./PullRequestsCard.js";
 import { ReleasesCard } from "./Releases.js";
 import { ReposCard } from "./ReposCard.js";
 import { SplitRow } from "./SplitRow.js";
@@ -16,8 +14,7 @@ import { useDashboard } from "./useDashboard.js";
 
 export function MonitorPanel({ t }) {
   const { snapshot, contributors, releases, activity, busy, refresh } = useDashboard();
-  const [whatsappDraft, setWhatsappDraft] = useState(null);
-  const [linkedinDraft, setLinkedinDraft] = useState(null);
+  const [draft, setDraft] = useState(null);
   const data = snapshot.data;
   const org = data?.org?.login ?? "CodandoTV";
   const warnings = [
@@ -35,8 +32,8 @@ export function MonitorPanel({ t }) {
   const messageLoading =
     releases.status === "loading" || activity.status === "loading";
 
-  const generateWhatsappMessage = () => {
-    setWhatsappDraft(
+  const generateMessage = () => {
+    setDraft(
       buildMessage({
         org,
         releases: releases.data?.items ?? [],
@@ -49,26 +46,6 @@ export function MonitorPanel({ t }) {
       })
     );
   };
-
-  const generateLinkedinMessage = () => {
-    setLinkedinDraft(
-      buildLinkedInMessage({
-        org,
-        releases: releases.data?.items ?? [],
-        now: Date.now(),
-      })
-    );
-  };
-
-  const linkedinHref =
-    linkedinDraft === null
-      ? undefined
-      : `${LINKEDIN_SHARE_URL}&text=${encodeURIComponent(linkedinDraft)}`;
-
-  const whatsappHref =
-    whatsappDraft === null
-      ? undefined
-      : `https://wa.me/?text=${encodeURIComponent(whatsappDraft)}`;
 
   return h(
     "div",
@@ -155,6 +132,17 @@ export function MonitorPanel({ t }) {
             "button",
             {
               type: "button",
+              onClick: generateMessage,
+              disabled: messageLoading,
+              title: t("message.title"),
+              style: { ...BUTTON, opacity: messageLoading ? 0.55 : 1 },
+            },
+            t("action.message")
+          ),
+          h(
+            "button",
+            {
+              type: "button",
               onClick: () => refresh(true),
               disabled: busy,
               style: { ...BUTTON, opacity: busy ? 0.55 : 1 },
@@ -163,6 +151,14 @@ export function MonitorPanel({ t }) {
           )
         )
       ),
+      draft === null
+        ? null
+        : h(MessageCard, {
+            t,
+            text: draft,
+            onChange: setDraft,
+            onClose: () => setDraft(null),
+          }),
       warnings.length > 0
         ? h(
             "div",
@@ -211,12 +207,6 @@ export function MonitorPanel({ t }) {
           hint: plural(t, "stat.issues.hint", data?.issues?.repos ?? 0),
         }),
         h(StatCard, {
-          label: t("stat.pulls"),
-          value:
-            data?.pullRequests == null ? "…" : count(data.pullRequests.awaiting),
-          hint: t("stat.pulls.hint"),
-        }),
-        h(StatCard, {
           label: t("stat.stars"),
           value: data?.stars === undefined ? "…" : count(data.stars.total),
           hint: plural(t, "stat.stars.hint", data?.stars?.repoCount ?? 0),
@@ -227,58 +217,7 @@ export function MonitorPanel({ t }) {
           hint: t("stat.contributors.hint"),
         })
       ),
-      h(
-        "div",
-        {
-          style: {
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-            gap: 16,
-            alignItems: "start",
-          },
-        },
-        h(MessageCard, {
-          t,
-          text: whatsappDraft ?? "",
-          onChange: setWhatsappDraft,
-          onGenerate: generateWhatsappMessage,
-          generating: messageLoading,
-          onClear: () => setWhatsappDraft(null),
-          clearLabel: t("message.clear"),
-          title: t("message.title"),
-          hint: t("message.hint"),
-          openHref: whatsappHref,
-          openLabel: t("message.whatsapp"),
-          accent: "#25d366",
-          rows: 14,
-          emptyHint: messageLoading ? t("state.loading") : t("message.empty"),
-          generateLabel: t("message.generate"),
-          regenerateLabel: t("message.regenerate"),
-        }),
-        h(MessageCard, {
-          t,
-          text: linkedinDraft ?? "",
-          onChange: setLinkedinDraft,
-          onGenerate: generateLinkedinMessage,
-          generating: releases.status === "loading",
-          onClear: () => setLinkedinDraft(null),
-          clearLabel: t("linkedin.clear"),
-          title: t("linkedin.title"),
-          hint: t("linkedin.hint"),
-          openHref: linkedinHref,
-          openLabel: t("linkedin.open"),
-          accent: "#0a66c2",
-          rows: 14,
-          emptyHint:
-            releases.status === "loading"
-              ? t("state.releases")
-              : t("linkedin.empty"),
-          generateLabel: t("linkedin.generate"),
-          regenerateLabel: t("linkedin.regenerate"),
-        })
-      ),
       h(ContributorsStrip, { state: contributors, t }),
-      h(PullRequestsCard, { state: snapshot, t, org }),
       h(SplitRow, {
         t,
         left: h(IssuesCard, { state: snapshot, t, org }),

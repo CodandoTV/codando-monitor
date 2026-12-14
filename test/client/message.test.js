@@ -39,19 +39,19 @@ test("buildMessage assembles the short pt-br digest in the intended order", () =
   assert.equal(
     message,
     [
-      "🚀 *Novidades do CodandoTV*",
+      "🚀 *Novidades da CodandoTV*",
       "",
-      "📦 *Novas versões*",
-      "• *gamma* v3.0.0 · há 1d",
-      "• *alpha* v2.0.0 · há 2d",
+      "📦 *Releases*",
+      "• *gamma* v3.0.0 — Third · há 1d",
+      "• *alpha* v2.0.0 — Second · há 2d",
       "• *beta* v1.0.0 · há 10d",
-      "• *delta* v1.0.0 · há 20d",
+      "• *delta* v1.0.0 — Oldest · há 20d",
       "",
       "🛠️ *Código em movimento* (últimos 7 dias)",
-      "• *alpha*: 2 commits",
-      "• *beta*: 1 commit",
-      "• *gamma*: 1 commit",
-      "• *delta*: 1 commit",
+      "• *alpha* (2 commits): feat: one",
+      "• *beta*: docs: three",
+      "• *gamma*: chore: four",
+      "• *delta*: test: five",
       "",
       "🐛 12 issues abertas · 👥 8 contribuidores · ⭐ 340 estrelas",
       "",
@@ -132,19 +132,16 @@ test("buildMessage caps the release list at four lines", () => {
   assert.doesNotMatch(message, /• \*epsilon\* v1\.0\.0/);
 });
 
-test("buildMessage summarizes recent code with pt-br commit counts, not subjects", () => {
+test("buildMessage prefers a real commit over a version bump for the headline", () => {
   const message = buildMessage({
     now: NOW,
     commits: [
       { repo: "alpha", message: "Bump version to 2.2.0", committedAt: iso(HOUR) },
       { repo: "alpha", message: "feat: real change", committedAt: iso(2 * HOUR) },
-      { repo: "beta", message: "fix: one", committedAt: iso(3 * HOUR) },
     ],
   });
 
-  assert.match(message, /• \*alpha\*: 2 commits/);
-  assert.match(message, /• \*beta\*: 1 commit/);
-  assert.doesNotMatch(message, /Bump version|feat: real change|fix: one/);
+  assert.match(message, /• \*alpha\* \(2 commits\): feat: real change/);
 });
 
 test("buildMessage keeps a friendly fallback when there is no recent activity", () => {
@@ -153,7 +150,7 @@ test("buildMessage keeps a friendly fallback when there is no recent activity", 
   assert.equal(
     message,
     [
-      "🚀 *Novidades do CodandoTV*",
+      "🚀 *Novidades da CodandoTV*",
       "",
       "_Sem novidades nas últimas semanas, mas o código segue vivo!_ 💚",
       "",
@@ -192,30 +189,18 @@ test("buildMessage uses singular pt-br nouns and skips unknown counts", () => {
   assert.doesNotMatch(buildMessage({ now: NOW }), /👥/);
 });
 
-test("buildMessage keeps raw English titles and commit subjects out of the digest", () => {
+test("buildMessage clips long release titles and commit messages", () => {
+  const longTitle = "T".repeat(120);
+  const longCommit = `feat: ${"c".repeat(160)}`;
   const message = buildMessage({
     now: NOW,
-    releases: [
-      {
-        repo: "alpha",
-        tag: "v1.0.0",
-        title: "English release title",
-        publishedAt: iso(DAY),
-      },
-    ],
-    commits: [
-      {
-        repo: "beta",
-        message: "English commit subject",
-        committedAt: iso(HOUR),
-      },
-    ],
+    releases: [{ repo: "alpha", tag: "v1.0.0", title: longTitle, publishedAt: iso(DAY) }],
+    commits: [{ repo: "alpha", message: longCommit, committedAt: iso(HOUR) }],
   });
 
-  assert.doesNotMatch(message, /English release title/);
-  assert.doesNotMatch(message, /English commit subject/);
-  assert.match(message, /• \*alpha\* v1\.0\.0 · há 1d/);
-  assert.match(message, /• \*beta\*: 1 commit/);
+  assert.ok(!message.includes(longTitle), "release title must be clipped");
+  assert.ok(!message.includes(longCommit), "commit message must be clipped");
+  assert.match(message, /…/);
 });
 
 test("buildMessage formats older releases in months", () => {
