@@ -1,7 +1,17 @@
-# macOS and editor noise
-.DS_Store
-*.log
+# Dart / Jaspr
+.dart_tool/
+.packages
+.pub-cache/
+build/
+pubspec.lock
 
-# Package manager output
-node_modules/
-.pnpm-store/
+# Generated files
+lib/main.server.options.dart
+lib/main.client.options.dart
+*.g.dart
+
+# IDE / OS
+.DS_Store
+.idea/
+.vscode/
+*.iml
