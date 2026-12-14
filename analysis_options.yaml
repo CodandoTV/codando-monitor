@@ -1,0 +1,21 @@
+include: package:lints/recommended.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - .dart_tool/**
+    - tool/**
+    - "**/*.g.dart"
+    - "**/*.options.dart"
+  errors:
+    always_use_package_imports: error
+    avoid_relative_lib_imports: error
+
+linter:
+  rules:
+    always_use_package_imports: true
+    avoid_relative_lib_imports: true
+
+formatter:
+  page_width: 120
+  trailing_commas: preserve

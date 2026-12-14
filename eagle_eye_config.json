@@ -1,0 +1,55 @@
+{
+  "rules": [
+    {
+      "name": "domain-depends-only-on-domain",
+      "description": "Domain layer must be pure Dart and only depend on lib/domain/.",
+      "from": "lib/domain/**",
+      "allow": [
+        "dart:core",
+        "dart:convert",
+        "dart:math",
+        "package:codando_monitor_site/domain/**"
+      ]
+    },
+    {
+      "name": "data-models-depend-only-on-data-models",
+      "description": "Data models must only depend on other data models.",
+      "from": "lib/data/models/**",
+      "allow": [
+        "dart:core",
+        "package:codando_monitor_site/data/models/**"
+      ]
+    },
+    {
+      "name": "data-sources-only-models-and-domain",
+      "description": "Data sources must only depend on data models and domain, never on each other.",
+      "from": "lib/data/*_source.dart",
+      "allow": [
+        "dart:core",
+        "dart:async",
+        "dart:convert",
+        "dart:io",
+        "package:codando_monitor_site/data/models/**",
+        "package:codando_monitor_site/domain/**"
+      ]
+    },
+    {
+      "name": "data-no-ui-or-di",
+      "description": "Data layer must never import UI or DI.",
+      "from": "lib/data/**",
+      "deny": [
+        "package:codando_monitor_site/ui/**",
+        "package:codando_monitor_site/di/**"
+      ]
+    },
+    {
+      "name": "ui-no-data-or-di",
+      "description": "UI layer must never import Data or DI; widgets receive models via constructor.",
+      "from": "lib/ui/**",
+      "deny": [
+        "package:codando_monitor_site/data/**",
+        "package:codando_monitor_site/di/**"
+      ]
+    }
+  ]
+}
