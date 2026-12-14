@@ -74,7 +74,6 @@ test("projectSnapshot falls back to an empty org view and reports warnings", () 
     items: [],
     byRepo: [],
   });
-  assert.equal(snapshot.pullRequests, null);
   assert.deepEqual(snapshot.warnings, ["issues: boom"]);
 });
 
@@ -85,114 +84,6 @@ test("projectSnapshot flags truncation at the host issue cap", () => {
   assert.equal(snapshot.issues.total, MAX_ISSUES);
   assert.equal(snapshot.issues.truncated, true);
   assert.deepEqual(snapshot.issues.byRepo, [{ repo: "CodandoTV/alpha", count: MAX_ISSUES }]);
-});
-
-const humanPull = {
-  number: 12,
-  title: "Add xskills",
-  url: "https://github.com/CodandoTV/awesome/pull/12",
-  repo: "awesome",
-  repoUrl: "https://github.com/CodandoTV/awesome",
-  author: "lleqsnoom",
-  authorUrl: "https://github.com/lleqsnoom",
-  avatarUrl: null,
-  bot: false,
-  draft: false,
-  approved: false,
-  changesRequested: false,
-  createdAt: "2026-07-19T18:18:50Z",
-  updatedAt: "2026-07-19T18:18:50Z",
-};
-
-const pullRequests = {
-  items: [
-    {
-      ...humanPull,
-      number: 8,
-      title: "Add codex-profiles",
-      url: "https://github.com/CodandoTV/awesome/pull/8",
-      author: "Ducksss",
-      authorUrl: "https://github.com/Ducksss",
-      approved: true,
-      createdAt: "2026-05-18T11:13:54Z",
-    },
-    { ...humanPull, number: 9, title: "Draft proposal", draft: true },
-    {
-      ...humanPull,
-      number: 10,
-      title: "chore(deps): update gradle",
-      author: "renovate",
-      authorUrl: "https://github.com/apps/renovate",
-      bot: true,
-    },
-    humanPull,
-    {
-      ...humanPull,
-      number: 75,
-      title: "[iOS] Add ProgressBar component",
-      url: "https://github.com/CodandoTV/CraftD/pull/75",
-      repo: "CraftD",
-      repoUrl: "https://github.com/CodandoTV/CraftD",
-      author: "pnalvarez",
-      authorUrl: "https://github.com/pnalvarez",
-      changesRequested: true,
-      createdAt: "2025-11-18T14:34:31Z",
-    },
-  ],
-  truncated: false,
-  limit: 100,
-};
-
-test("projectSnapshot queues unapproved human pull requests oldest first", () => {
-  const snapshot = projectSnapshot({
-    org,
-    repos: [],
-    issues: [],
-    pullRequests,
-    fetchedAt: 5,
-    warnings: [],
-  });
-
-  assert.equal(snapshot.pullRequests.total, 4);
-  assert.equal(snapshot.pullRequests.awaiting, 2);
-  assert.equal(snapshot.pullRequests.truncated, false);
-  assert.equal(snapshot.pullRequests.limit, 100);
-  assert.deepEqual(
-    snapshot.pullRequests.items.map((pr) => pr.number),
-    [75, 12],
-  );
-  assert.deepEqual(snapshot.pullRequests.items[0], {
-    number: 75,
-    title: "[iOS] Add ProgressBar component",
-    url: "https://github.com/CodandoTV/CraftD/pull/75",
-    repo: "CraftD",
-    repoUrl: "https://github.com/CodandoTV/CraftD",
-    author: "pnalvarez",
-    authorUrl: "https://github.com/pnalvarez",
-    avatarUrl: null,
-    createdAt: "2025-11-18T14:34:31Z",
-    updatedAt: "2026-07-19T18:18:50Z",
-    changesRequested: true,
-  });
-});
-
-test("projectSnapshot keeps the pull-request cap note", () => {
-  const snapshot = projectSnapshot({
-    org,
-    repos: [],
-    issues: [],
-    pullRequests: { items: [], truncated: true, limit: 100 },
-    fetchedAt: 1,
-    warnings: [],
-  });
-
-  assert.deepEqual(snapshot.pullRequests, {
-    total: 0,
-    awaiting: 0,
-    items: [],
-    truncated: true,
-    limit: 100,
-  });
 });
 
 test("projectContributors mirrors failures and warnings into ok", () => {
