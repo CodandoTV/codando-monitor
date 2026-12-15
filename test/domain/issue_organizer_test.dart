@@ -30,8 +30,24 @@ void main() {
         _issue(id: 2, repo: 'CodandoTV/b'),
       ];
       expect(IssueOrganizer.filterByRepo(issues, 'all'), hasLength(2));
+      expect(IssueOrganizer.filterByRepo(issues, ' ALL '), hasLength(2));
       expect(IssueOrganizer.filterByRepo(issues, ''), hasLength(2));
       expect(IssueOrganizer.filterByRepo(issues, 'CodandoTV/a'), hasLength(1));
+    });
+
+    test('filterByRepo matches selected repository case-insensitively and excludes other repos milestones', () {
+      final issues = [
+        _issue(id: 1, repo: 'CodandoTV/roper', milestoneTitle: '1.0.0'),
+        _issue(id: 2, repo: 'CodandoTV/codando-monitor', milestoneTitle: '2.0.0'),
+        _issue(id: 3, repo: 'CodandoTV/roper'),
+      ];
+
+      final filtered = IssueOrganizer.filterByRepo(issues, ' codandotv/roper ');
+      expect(filtered.map((i) => i.id).toList(), [1, 3]);
+      expect(filtered.every((i) => i.repo == 'CodandoTV/roper'), isTrue);
+
+      final groups = IssueOrganizer.groupByMilestone(filtered);
+      expect(groups.map((g) => g.title).toList(), ['1.0.0', null]);
     });
 
     test('groupByMilestone sorts naturally and places no-milestone last', () {

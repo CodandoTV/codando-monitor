@@ -25,5 +25,23 @@ void main() {
         'https://codandotv.github.io/codando-monitor/en/',
       );
     });
+
+    test('relativizeClientScripts rewrites root-relative client script tags by page depth', () {
+      const html =
+          '<html><head>'
+          '<script src="/main.client.dart.js" defer></script>'
+          '</head><body>'
+          '<!--@issues_card data={"note":"/main.client.dart.js"}-->'
+          '</body></html>';
+
+      final rootHtml = SitePaths.relativizeClientScripts(html, depth: 0);
+      expect(rootHtml, contains('<script src="main.client.dart.js" defer></script>'));
+      expect(rootHtml, contains('<!--@issues_card data={"note":"/main.client.dart.js"}-->'));
+      expect(SitePaths.relativizeClientScripts(rootHtml, depth: 0), rootHtml);
+
+      final enHtml = SitePaths.relativizeClientScripts(html, depth: 1);
+      expect(enHtml, contains('<script src="../main.client.dart.js" defer></script>'));
+      expect(enHtml, contains('<!--@issues_card data={"note":"/main.client.dart.js"}-->'));
+    });
   });
 }

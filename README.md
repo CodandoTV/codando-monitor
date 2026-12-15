@@ -37,7 +37,9 @@ dart run --packages=tool/eagle_eye/.dart_tool/package_config.json tool/eagle_eye
 
 # Build static site (offline)
 MONITOR_SKIP_GITHUB=1 jaspr build --sitemap-domain https://codandotv.github.io/codando-monitor
+dart run tool/post_build.dart
 
 # Build static site (live GitHub API)
 jaspr build --sitemap-domain https://codandotv.github.io/codando-monitor
+dart run tool/post_build.dart
 ```

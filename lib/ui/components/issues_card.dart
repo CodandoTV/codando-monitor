@@ -35,11 +35,15 @@ class _IssuesCardState extends State<IssuesCard> {
   Component build(BuildContext context) {
     final summary = IssuesSummary.fromJson(component.issuesJson);
     final copy = DashboardCopy.fromJson(component.copyJson);
-    final filtered = IssueOrganizer.filterByRepo(summary.items, _selectedRepo);
+    final hasSelectedRepo =
+        _selectedRepo == 'all' ||
+        summary.countsByRepo.any((entry) => entry.repo.trim().toLowerCase() == _selectedRepo.trim().toLowerCase());
+    final activeRepo = hasSelectedRepo ? _selectedRepo : 'all';
+    final filtered = IssueOrganizer.filterByRepo(summary.items, activeRepo);
     final groups = IssueOrganizer.groupByMilestone(filtered);
     final githubTarget = IssueOrganizer.issuesTarget(
       orgLogin: component.orgLogin,
-      repo: _selectedRepo,
+      repo: activeRepo,
     );
 
     final hasTruncatedGroup = groups.any((g) => g.issues.length > _groupLimit);
@@ -55,21 +59,23 @@ class _IssuesCardState extends State<IssuesCard> {
         div(classes: 'issues-controls', [
           select(
             classes: 'repo-select',
-            value: _selectedRepo,
+            value: activeRepo,
             onChange: (values) => setState(() {
               _selectedRepo = values.isNotEmpty ? values.first : 'all';
               _showAll = false;
             }),
             [
               option(
+                key: const Key('repo-opt-all'),
                 value: 'all',
-                selected: _selectedRepo == 'all',
+                selected: activeRepo == 'all',
                 [Component.text('${copy.issuesAllRepos} (${summary.totalOpen})')],
               ),
               for (final entry in summary.countsByRepo)
                 option(
+                  key: Key('repo-opt-${entry.repo}'),
                   value: entry.repo,
-                  selected: _selectedRepo == entry.repo,
+                  selected: activeRepo == entry.repo,
                   [Component.text('${MonitorFormatters.shortRepo(entry.repo)} (${entry.count})')],
                 ),
             ],
@@ -85,11 +91,11 @@ class _IssuesCardState extends State<IssuesCard> {
       ]),
       if (filtered.isEmpty)
         p(classes: 'empty-state', [
-          Component.text(_selectedRepo == 'all' ? copy.issuesEmpty : copy.issuesEmptyRepo),
+          Component.text(activeRepo == 'all' ? copy.issuesEmpty : copy.issuesEmptyRepo),
         ])
       else
         div(classes: 'milestone-groups', [
-          for (final group in groups) _buildGroup(group, copy),
+          for (final group in groups) _buildGroup(group, copy, activeRepo),
         ]),
       if (hasTruncatedGroup)
         div(classes: 'card-footer-action', [
@@ -112,7 +118,7 @@ class _IssuesCardState extends State<IssuesCard> {
     ]);
   }
 
-  Component _buildGroup(MilestoneGroup group, DashboardCopy copy) {
+  Component _buildGroup(MilestoneGroup group, DashboardCopy copy, String activeRepo) {
     final title = group.title ?? copy.issuesNoMilestone;
     final dueText = group.dueOn != null && group.dueOn!.isNotEmpty
         ? MonitorFormatters.interpolate(
@@ -125,47 +131,55 @@ class _IssuesCardState extends State<IssuesCard> {
         ? group.issues
         : group.issues.sublist(0, _groupLimit);
 
-    return div(classes: 'milestone-group', [
-      div(classes: 'milestone-header', [
-        span(classes: 'milestone-title', [Component.text(title)]),
-        if (dueText != null) span(classes: 'milestone-due', [Component.text(dueText)]),
-      ]),
-      ul(classes: 'issue-list', [
-        for (final issue in visibleIssues)
-          li(classes: 'issue-row', [
-            a(
-              href: issue.htmlUrl,
-              target: Target.blank,
-              attributes: {'rel': 'noopener noreferrer'},
-              classes: 'issue-link',
+    return div(
+      key: Key('milestone-$activeRepo-${group.title ?? "__none__"}'),
+      classes: 'milestone-group',
+      [
+        div(classes: 'milestone-header', [
+          span(classes: 'milestone-title', [Component.text(title)]),
+          if (dueText != null) span(classes: 'milestone-due', [Component.text(dueText)]),
+        ]),
+        ul(classes: 'issue-list', [
+          for (final issue in visibleIssues)
+            li(
+              key: Key('issue-${issue.id}'),
+              classes: 'issue-row',
               [
-                span(classes: 'issue-title', [Component.text(issue.title)]),
+                a(
+                  href: issue.htmlUrl,
+                  target: Target.blank,
+                  attributes: {'rel': 'noopener noreferrer'},
+                  classes: 'issue-link',
+                  [
+                    span(classes: 'issue-title', [Component.text(issue.title)]),
+                  ],
+                ),
+                div(classes: 'issue-meta', [
+                  span(classes: 'issue-repo', [
+                    Component.text('${MonitorFormatters.shortRepo(issue.repo)} #${issue.number}'),
+                  ]),
+                  span([Component.text('@${issue.author}')]),
+                  span([Component.text(MonitorFormatters.timeAgo(issue.updatedAt, lang: component.lang))]),
+                  if (issue.comments > 0)
+                    span([
+                      Component.text(
+                        MonitorFormatters.interpolate(copy.issuesComments, {'n': '${issue.comments}'}),
+                      ),
+                    ]),
+                  for (final label in issue.labels)
+                    span(classes: 'issue-label', [
+                      span(
+                        classes: 'label-dot',
+                        attributes: {'style': 'background-color: #${label.color};'},
+                        [],
+                      ),
+                      Component.text(label.name),
+                    ]),
+                ]),
               ],
             ),
-            div(classes: 'issue-meta', [
-              span(classes: 'issue-repo', [
-                Component.text('${MonitorFormatters.shortRepo(issue.repo)} #${issue.number}'),
-              ]),
-              span([Component.text('@${issue.author}')]),
-              span([Component.text(MonitorFormatters.timeAgo(issue.updatedAt, lang: component.lang))]),
-              if (issue.comments > 0)
-                span([
-                  Component.text(
-                    MonitorFormatters.interpolate(copy.issuesComments, {'n': '${issue.comments}'}),
-                  ),
-                ]),
-              for (final label in issue.labels)
-                span(classes: 'issue-label', [
-                  span(
-                    classes: 'label-dot',
-                    attributes: {'style': 'background-color: #${label.color};'},
-                    [],
-                  ),
-                  Component.text(label.name),
-                ]),
-            ]),
-          ]),
-      ]),
-    ]);
+        ]),
+      ],
+    );
   }
 }

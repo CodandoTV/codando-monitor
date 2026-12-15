@@ -2,10 +2,11 @@ import 'package:codando_monitor_site/domain/models/monitor_data.dart';
 
 /// Pure Dart helpers for filtering and grouping open issues by repository and milestone.
 abstract final class IssueOrganizer {
-  /// Filters [issues] to [repo] when non-empty and not `'all'`.
+  /// Filters [issues] to [repo] (trimmed, case-insensitive) when non-empty and not `'all'`.
   static List<OpenIssue> filterByRepo(List<OpenIssue> issues, String repo) {
-    if (repo.isEmpty || repo == 'all') return issues;
-    return issues.where((issue) => issue.repo == repo).toList();
+    final normalized = repo.trim().toLowerCase();
+    if (normalized.isEmpty || normalized == 'all') return issues;
+    return issues.where((issue) => issue.repo.trim().toLowerCase() == normalized).toList();
   }
 
   /// Groups [issues] by milestone title, sorting milestones with natural numeric order
