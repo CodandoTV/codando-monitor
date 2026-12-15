@@ -68,11 +68,12 @@ jobs:
           export PATH="$PATH:$HOME/.pub-cache/bin"
           jaspr build --sitemap-domain https://codandotv.github.io/codando-monitor
 
-      - name: Normalize sitemap and trim build artifacts
+      - name: Normalize static build for subpath deployment
         run: |
-          rm -rf build/jaspr/.dart_tool build/jaspr/.build.manifest
-          if [ -f build/jaspr/sitemap.xml ]; then
-            sed -i 's|codando-monitor/en</loc>|codando-monitor/en/</loc>|g' build/jaspr/sitemap.xml
+          dart run tool/post_build.dart build/jaspr
+          if grep -R 'src="/main.client.dart.' build/jaspr --include='*.html'; then
+            echo "Found root-relative client script reference in static HTML output" >&2
+            exit 1
           fi
 
       - name: Upload Pages artifact

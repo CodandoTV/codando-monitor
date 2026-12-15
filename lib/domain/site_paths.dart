@@ -30,4 +30,13 @@ abstract final class SitePaths {
     final base = siteUrl.endsWith('/') ? siteUrl : '$siteUrl/';
     return lang == 'pt-BR' ? base : '${base}en/';
   }
+
+  /// Rewrites root-relative Jaspr client bundle `<script src="/main.client.dart...">` tags
+  /// in [html] to page-relative paths for the given directory [depth] (`0` for `index.html`,
+  /// `1` for `en/index.html`, etc.) so `@client` islands hydrate under subpath deployments.
+  static String relativizeClientScripts(String html, {required int depth}) {
+    final prefix = depth <= 0 ? '' : List.filled(depth, '../').join();
+    final pattern = RegExp(r'(<script\b[^>]*?\bsrc=")/(main\.client\.dart\.[^"]+")');
+    return html.replaceAllMapped(pattern, (match) => '${match.group(1)}$prefix${match.group(2)}');
+  }
 }
