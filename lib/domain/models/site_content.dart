@@ -1,4 +1,4 @@
-import 'package:codando_monitor_site/domain/models/monitor_data.dart';
+import 'package:codando_monitor_site/domain/models/monitor_snapshot.dart';
 
 enum PageId {
   home('home')

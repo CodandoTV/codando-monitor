@@ -1,4 +1,12 @@
-import 'package:codando_monitor_site/domain/models/monitor_data.dart';
+import 'package:codando_monitor_site/domain/models/activity_summary.dart';
+import 'package:codando_monitor_site/domain/models/commit_entry.dart';
+import 'package:codando_monitor_site/domain/models/contributors_summary.dart';
+import 'package:codando_monitor_site/domain/models/issues_summary.dart';
+import 'package:codando_monitor_site/domain/models/monitor_snapshot.dart';
+import 'package:codando_monitor_site/domain/models/org_profile.dart';
+import 'package:codando_monitor_site/domain/models/release_entry.dart';
+import 'package:codando_monitor_site/domain/models/releases_summary.dart';
+import 'package:codando_monitor_site/domain/models/stars_summary.dart';
 import 'package:codando_monitor_site/domain/whatsapp_digest.dart';
 import 'package:test/test.dart';
 

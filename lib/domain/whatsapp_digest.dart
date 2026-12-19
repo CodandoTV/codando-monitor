@@ -1,5 +1,7 @@
 import 'package:codando_monitor_site/domain/formatters.dart';
-import 'package:codando_monitor_site/domain/models/monitor_data.dart';
+import 'package:codando_monitor_site/domain/models/commit_entry.dart';
+import 'package:codando_monitor_site/domain/models/monitor_snapshot.dart';
+import 'package:codando_monitor_site/domain/models/release_entry.dart';
 
 /// Builds the Brazilian Portuguese WhatsApp community digest message from a [MonitorSnapshot].
 abstract final class WhatsAppDigest {

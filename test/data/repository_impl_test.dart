@@ -2,7 +2,10 @@ import 'package:codando_monitor_site/data/github_monitor_source.dart';
 import 'package:codando_monitor_site/data/json_site_content_data_source.dart';
 import 'package:codando_monitor_site/data/models/github_dto.dart';
 import 'package:codando_monitor_site/data/repository_impl.dart';
-import 'package:codando_monitor_site/domain/models/monitor_data.dart';
+import 'package:codando_monitor_site/domain/models/issue_label.dart';
+import 'package:codando_monitor_site/domain/models/monitor_snapshot.dart';
+import 'package:codando_monitor_site/domain/models/open_pull_request.dart';
+import 'package:codando_monitor_site/domain/models/org_profile.dart';
 import 'package:test/test.dart';
 
 void main() {

@@ -1,4 +1,6 @@
-import 'package:codando_monitor_site/domain/models/monitor_data.dart';
+import 'package:codando_monitor_site/domain/models/issue_repo_count.dart';
+import 'package:codando_monitor_site/domain/models/milestone_group.dart';
+import 'package:codando_monitor_site/domain/models/open_issue.dart';
 
 /// Pure Dart helpers for filtering and grouping open issues by repository and milestone.
 abstract final class IssueOrganizer {

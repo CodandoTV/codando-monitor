@@ -1,6 +1,7 @@
 import 'package:codando_monitor_site/domain/formatters.dart';
 import 'package:codando_monitor_site/domain/issue_organizer.dart';
-import 'package:codando_monitor_site/domain/models/monitor_data.dart';
+import 'package:codando_monitor_site/domain/models/issues_summary.dart';
+import 'package:codando_monitor_site/domain/models/milestone_group.dart';
 import 'package:codando_monitor_site/domain/models/site_content.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';

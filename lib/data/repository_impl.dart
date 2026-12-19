@@ -1,9 +1,16 @@
 import 'package:codando_monitor_site/data/github_monitor_source.dart';
 import 'package:codando_monitor_site/data/json_site_content_data_source.dart';
 import 'package:codando_monitor_site/domain/issue_organizer.dart';
-import 'package:codando_monitor_site/domain/models/monitor_data.dart';
+import 'package:codando_monitor_site/domain/models/activity_summary.dart';
+import 'package:codando_monitor_site/domain/models/contributors_summary.dart';
+import 'package:codando_monitor_site/domain/models/issues_summary.dart';
+import 'package:codando_monitor_site/domain/models/monitor_snapshot.dart';
+import 'package:codando_monitor_site/domain/models/pull_requests_summary.dart';
+import 'package:codando_monitor_site/domain/models/releases_summary.dart';
+import 'package:codando_monitor_site/domain/models/repo_summary.dart';
 import 'package:codando_monitor_site/domain/models/site_catalog.dart';
 import 'package:codando_monitor_site/domain/models/site_content.dart';
+import 'package:codando_monitor_site/domain/models/stars_summary.dart';
 import 'package:codando_monitor_site/domain/pull_request_organizer.dart';
 import 'package:codando_monitor_site/domain/repository.dart';
 

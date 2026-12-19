@@ -3,7 +3,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:codando_monitor_site/data/models/github_dto.dart';
-import 'package:codando_monitor_site/domain/models/monitor_data.dart';
+import 'package:codando_monitor_site/domain/models/commit_entry.dart';
+import 'package:codando_monitor_site/domain/models/contributor.dart';
+import 'package:codando_monitor_site/domain/models/issue_label.dart';
+import 'package:codando_monitor_site/domain/models/issue_milestone.dart';
+import 'package:codando_monitor_site/domain/models/open_issue.dart';
+import 'package:codando_monitor_site/domain/models/open_pull_request.dart';
+import 'package:codando_monitor_site/domain/models/org_profile.dart';
+import 'package:codando_monitor_site/domain/models/release_entry.dart';
 
 /// Raw fetched payload from GitHub before repository projection.
 class RawMonitorPayload {

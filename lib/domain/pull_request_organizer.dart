@@ -1,4 +1,5 @@
-import 'package:codando_monitor_site/domain/models/monitor_data.dart';
+import 'package:codando_monitor_site/domain/models/open_pull_request.dart';
+import 'package:codando_monitor_site/domain/models/pull_request_repo_count.dart';
 
 /// Pure Dart helpers for filtering and counting open pull requests by repository and bot source.
 abstract final class PullRequestOrganizer {

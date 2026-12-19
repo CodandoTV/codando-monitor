@@ -1,5 +1,6 @@
 import 'package:codando_monitor_site/domain/formatters.dart';
-import 'package:codando_monitor_site/domain/models/monitor_data.dart';
+import 'package:codando_monitor_site/domain/models/open_pull_request.dart';
+import 'package:codando_monitor_site/domain/models/pull_requests_summary.dart';
 import 'package:codando_monitor_site/domain/models/site_content.dart';
 import 'package:codando_monitor_site/domain/pull_request_organizer.dart';
 import 'package:jaspr/dom.dart';
