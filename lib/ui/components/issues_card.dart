@@ -28,7 +28,7 @@ class IssuesCard extends StatefulComponent {
 }
 
 class _IssuesCardState extends State<IssuesCard> {
-  static const _groupLimit = 12;
+  static const _groupLimit = 10;
   String _selectedRepo = 'all';
   bool _showAll = false;
 

@@ -41,8 +41,8 @@ class RawMonitorPayload {
 class GitHubMonitorSource {
   GitHubMonitorSource({
     this.orgLogin = 'CodandoTV',
-    this.maxIssues = 10,
-    this.maxPullRequests = 10,
+    this.maxIssues = 1000,
+    this.maxPullRequests = 500,
     this.maxReleases = 30,
     this.concurrency = 6,
     GitHubJsonFetcher? fetcher,

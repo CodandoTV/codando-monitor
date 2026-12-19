@@ -23,10 +23,64 @@ void main() {
       expect(payload.fetchedAtIso, '2026-12-14T15:00:00.000Z');
     });
 
-    test('defaults maxIssues and maxPullRequests to 10', () {
-      final source = GitHubMonitorSource(environment: const {});
-      expect(source.maxIssues, 10);
-      expect(source.maxPullRequests, 10);
+    test('keeps non-Renovate pull requests when Renovate PRs outnumber the initial display limit', () async {
+      final source = GitHubMonitorSource(
+        environment: const {},
+        now: () => DateTime.utc(2026, 12, 14, 15, 0),
+        fetcher: (uri, headers) async {
+          final path = uri.path;
+          if (path == '/orgs/CodandoTV/repos') {
+            return const GitHubApiResponse(
+              statusCode: 200,
+              body: [
+                {'name': 'bots', 'full_name': 'CodandoTV/bots', 'open_issues_count': 12, 'fork': false},
+                {'name': 'app', 'full_name': 'CodandoTV/app', 'open_issues_count': 1, 'fork': false},
+              ],
+            );
+          }
+          if (path == '/repos/CodandoTV/bots/pulls') {
+            return GitHubApiResponse(
+              statusCode: 200,
+              body: [
+                for (var i = 0; i < 12; i++)
+                  {
+                    'id': 1000 + i,
+                    'number': i,
+                    'title': 'Update dependency $i',
+                    'user': {'login': 'renovate[bot]'},
+                    'head': {'ref': 'renovate/dep-$i'},
+                    'base': {'ref': 'main'},
+                    'updated_at': '2026-12-14T10:00:00Z',
+                  },
+              ],
+            );
+          }
+          if (path == '/repos/CodandoTV/app/pulls') {
+            return const GitHubApiResponse(
+              statusCode: 200,
+              body: [
+                {
+                  'id': 1,
+                  'number': 8,
+                  'title': 'Human pull request',
+                  'user': {'login': 'alice'},
+                  'head': {'ref': 'feat/panel'},
+                  'base': {'ref': 'main'},
+                  'updated_at': '2026-12-01T10:00:00Z',
+                },
+              ],
+            );
+          }
+          if (path.endsWith('/issues') || path.endsWith('/contributors') || path.endsWith('/releases')) {
+            return const GitHubApiResponse(statusCode: 200, body: []);
+          }
+          return const GitHubApiResponse(statusCode: 404, body: null);
+        },
+      );
+
+      final payload = await source.fetch();
+      expect(payload.pullRequests, hasLength(13));
+      expect(payload.pullRequests.map((pr) => pr.title), contains('Human pull request'));
     });
 
     test('paginates repos, filters PRs from issues, excludes draft PRs/releases, and skips merge commits', () async {
