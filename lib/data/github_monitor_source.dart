@@ -11,6 +11,7 @@ class RawMonitorPayload {
     required this.org,
     required this.repos,
     required this.issues,
+    this.pullRequests = const [],
     required this.contributors,
     required this.releases,
     required this.commits,
@@ -21,6 +22,7 @@ class RawMonitorPayload {
   final OrgProfile org;
   final List<GitHubRepoDto> repos;
   final List<OpenIssue> issues;
+  final List<OpenPullRequest> pullRequests;
   final List<Contributor> contributors;
   final List<ReleaseEntry> releases;
   final List<CommitEntry> commits;
@@ -35,6 +37,7 @@ class GitHubMonitorSource {
   GitHubMonitorSource({
     this.orgLogin = 'CodandoTV',
     this.maxIssues = 1000,
+    this.maxPullRequests = 500,
     this.maxReleases = 30,
     this.concurrency = 6,
     GitHubJsonFetcher? fetcher,
@@ -46,6 +49,7 @@ class GitHubMonitorSource {
 
   final String orgLogin;
   final int maxIssues;
+  final int maxPullRequests;
   final int maxReleases;
   final int concurrency;
   final GitHubJsonFetcher _fetcher;
@@ -70,6 +74,7 @@ class GitHubMonitorSource {
         ),
         repos: const [],
         issues: const [],
+        pullRequests: const [],
         contributors: const [],
         releases: const [],
         commits: const [],
@@ -85,11 +90,13 @@ class GitHubMonitorSource {
     final reposWithOpenIssues = repos.where((r) => r.openIssuesCount > 0).toList();
 
     final issuesFuture = _fetchIssues(reposWithOpenIssues, warnings);
+    final pullRequestsFuture = _fetchPullRequests(reposWithOpenIssues, warnings);
     final contributorsFuture = _fetchContributors(nonForkRepos, warnings);
     final releasesFuture = _fetchReleases(nonForkRepos, warnings);
     final commitsFuture = _fetchCommits(nowUtc, warnings);
 
     final issues = await issuesFuture;
+    final pullRequests = await pullRequestsFuture;
     final contributors = await contributorsFuture;
     final releases = await releasesFuture;
     final commits = await commitsFuture;
@@ -98,6 +105,7 @@ class GitHubMonitorSource {
       org: org,
       repos: repos,
       issues: issues,
+      pullRequests: pullRequests,
       contributors: contributors,
       releases: releases,
       commits: commits,
@@ -204,6 +212,54 @@ class GitHubMonitorSource {
         }
       } catch (e) {
         warnings.add('Issues fetch failed for ${repo.fullName}: $e');
+      }
+    });
+
+    collected.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return collected;
+  }
+
+  Future<List<OpenPullRequest>> _fetchPullRequests(List<GitHubRepoDto> repos, List<String> warnings) async {
+    final collected = <OpenPullRequest>[];
+    await _forEachBounded(repos, (repo) async {
+      if (collected.length >= maxPullRequests) return;
+      try {
+        final raw = await _fetchPaginated(
+          Uri.parse('$_apiBase/repos/${repo.fullName}/pulls?state=open&per_page=100'),
+        );
+        for (final item in raw) {
+          if (item['draft'] as bool? ?? false) continue;
+          if (collected.length >= maxPullRequests) break;
+          final user = item['user'] as Map<String, dynamic>?;
+          final base = item['base'] as Map<String, dynamic>?;
+          final head = item['head'] as Map<String, dynamic>?;
+          final labelsJson = item['labels'] as List<dynamic>? ?? const [];
+
+          collected.add(
+            OpenPullRequest(
+              id: item['id'] as int? ?? 0,
+              number: item['number'] as int? ?? 0,
+              title: item['title'] as String? ?? '',
+              htmlUrl: item['html_url'] as String? ?? '',
+              repo: repo.fullName,
+              author: user?['login'] as String? ?? 'unknown',
+              updatedAt: item['updated_at'] as String? ?? '',
+              baseRef: base?['ref'] as String? ?? '',
+              headRef: head?['ref'] as String? ?? '',
+              labels: labelsJson
+                  .whereType<Map<String, dynamic>>()
+                  .map(
+                    (l) => IssueLabel(
+                      name: l['name'] as String? ?? '',
+                      color: l['color'] as String? ?? '6cc79a',
+                    ),
+                  )
+                  .toList(),
+            ),
+          );
+        }
+      } catch (e) {
+        warnings.add('Pull requests fetch failed for ${repo.fullName}: $e');
       }
     });
 

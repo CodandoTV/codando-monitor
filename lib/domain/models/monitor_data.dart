@@ -6,6 +6,7 @@ class MonitorSnapshot {
     required this.org,
     required this.stars,
     required this.issues,
+    this.pullRequests = const PullRequestsSummary(totalOpen: 0, items: [], countsByRepo: []),
     required this.contributors,
     required this.releases,
     required this.activity,
@@ -27,6 +28,7 @@ class MonitorSnapshot {
       ),
       stars: const StarsSummary(total: 0, repoCount: 0, topRepos: []),
       issues: const IssuesSummary(totalOpen: 0, items: [], countsByRepo: []),
+      pullRequests: const PullRequestsSummary(totalOpen: 0, items: [], countsByRepo: []),
       contributors: const ContributorsSummary(total: 0, items: []),
       releases: const ReleasesSummary(total: 0, items: []),
       activity: const ActivitySummary(totalCommits: 0, items: []),
@@ -40,6 +42,9 @@ class MonitorSnapshot {
       org: OrgProfile.fromJson(json['org'] as Map<String, dynamic>),
       stars: StarsSummary.fromJson(json['stars'] as Map<String, dynamic>),
       issues: IssuesSummary.fromJson(json['issues'] as Map<String, dynamic>),
+      pullRequests: json['pullRequests'] != null
+          ? PullRequestsSummary.fromJson(json['pullRequests'] as Map<String, dynamic>)
+          : const PullRequestsSummary(totalOpen: 0, items: [], countsByRepo: []),
       contributors: ContributorsSummary.fromJson(json['contributors'] as Map<String, dynamic>),
       releases: ReleasesSummary.fromJson(json['releases'] as Map<String, dynamic>),
       activity: ActivitySummary.fromJson(json['activity'] as Map<String, dynamic>),
@@ -51,6 +56,7 @@ class MonitorSnapshot {
   final OrgProfile org;
   final StarsSummary stars;
   final IssuesSummary issues;
+  final PullRequestsSummary pullRequests;
   final ContributorsSummary contributors;
   final ReleasesSummary releases;
   final ActivitySummary activity;
@@ -61,6 +67,7 @@ class MonitorSnapshot {
     'org': org.toJson(),
     'stars': stars.toJson(),
     'issues': issues.toJson(),
+    'pullRequests': pullRequests.toJson(),
     'contributors': contributors.toJson(),
     'releases': releases.toJson(),
     'activity': activity.toJson(),
@@ -325,6 +332,108 @@ class MilestoneGroup {
   final String? title;
   final String? dueOn;
   final List<OpenIssue> issues;
+}
+
+class PullRequestsSummary {
+  const PullRequestsSummary({
+    required this.totalOpen,
+    required this.items,
+    required this.countsByRepo,
+  });
+
+  factory PullRequestsSummary.fromJson(Map<String, dynamic> json) {
+    return PullRequestsSummary(
+      totalOpen: json['totalOpen'] as int? ?? 0,
+      items: (json['items'] as List<dynamic>? ?? const [])
+          .map((e) => OpenPullRequest.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      countsByRepo: (json['countsByRepo'] as List<dynamic>? ?? const [])
+          .map((e) => PullRequestRepoCount.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  final int totalOpen;
+  final List<OpenPullRequest> items;
+  final List<PullRequestRepoCount> countsByRepo;
+
+  Map<String, dynamic> toJson() => {
+    'totalOpen': totalOpen,
+    'items': items.map((e) => e.toJson()).toList(),
+    'countsByRepo': countsByRepo.map((e) => e.toJson()).toList(),
+  };
+}
+
+class PullRequestRepoCount {
+  const PullRequestRepoCount({required this.repo, required this.count});
+
+  factory PullRequestRepoCount.fromJson(Map<String, dynamic> json) {
+    return PullRequestRepoCount(
+      repo: json['repo'] as String? ?? '',
+      count: json['count'] as int? ?? 0,
+    );
+  }
+
+  final String repo;
+  final int count;
+
+  Map<String, dynamic> toJson() => {'repo': repo, 'count': count};
+}
+
+class OpenPullRequest {
+  const OpenPullRequest({
+    required this.id,
+    required this.number,
+    required this.title,
+    required this.htmlUrl,
+    required this.repo,
+    required this.author,
+    required this.updatedAt,
+    required this.baseRef,
+    required this.headRef,
+    required this.labels,
+  });
+
+  factory OpenPullRequest.fromJson(Map<String, dynamic> json) {
+    return OpenPullRequest(
+      id: json['id'] as int? ?? 0,
+      number: json['number'] as int? ?? 0,
+      title: json['title'] as String? ?? '',
+      htmlUrl: json['htmlUrl'] as String? ?? '',
+      repo: json['repo'] as String? ?? '',
+      author: json['author'] as String? ?? '',
+      updatedAt: json['updatedAt'] as String? ?? '',
+      baseRef: json['baseRef'] as String? ?? '',
+      headRef: json['headRef'] as String? ?? '',
+      labels: (json['labels'] as List<dynamic>? ?? const [])
+          .map((e) => IssueLabel.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  final int id;
+  final int number;
+  final String title;
+  final String htmlUrl;
+  final String repo;
+  final String author;
+  final String updatedAt;
+  final String baseRef;
+  final String headRef;
+  final List<IssueLabel> labels;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'number': number,
+    'title': title,
+    'htmlUrl': htmlUrl,
+    'repo': repo,
+    'author': author,
+    'updatedAt': updatedAt,
+    'baseRef': baseRef,
+    'headRef': headRef,
+    'labels': labels.map((e) => e.toJson()).toList(),
+  };
 }
 
 class ContributorsSummary {

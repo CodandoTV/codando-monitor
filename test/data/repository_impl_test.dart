@@ -33,6 +33,20 @@ void main() {
         ),
         repos: repos,
         issues: const [],
+        pullRequests: const [
+          OpenPullRequest(
+            id: 50,
+            number: 7,
+            title: 'Add PR panel',
+            htmlUrl: 'https://github.com/CodandoTV/repo-1/pull/7',
+            repo: 'CodandoTV/repo-1',
+            author: 'alice',
+            updatedAt: '2026-12-14T12:00:00Z',
+            baseRef: 'main',
+            headRef: 'feat/pr-panel',
+            labels: [IssueLabel(name: 'ui', color: '6cc79a')],
+          ),
+        ],
         contributors: const [],
         releases: const [],
         commits: const [],
@@ -45,6 +59,14 @@ void main() {
       expect(snapshot.stars.repoCount, 10);
       expect(snapshot.stars.topRepos, hasLength(8));
       expect(snapshot.stars.topRepos.first.stars, 90);
+      expect(snapshot.pullRequests.totalOpen, 1);
+      expect(snapshot.pullRequests.countsByRepo.single.repo, 'CodandoTV/repo-1');
+      expect(snapshot.pullRequests.countsByRepo.single.count, 1);
+
+      final roundTripped = MonitorSnapshot.fromJson(snapshot.toJson());
+      expect(roundTripped.pullRequests.totalOpen, 1);
+      expect(roundTripped.pullRequests.items.single.headRef, 'feat/pr-panel');
+      expect(roundTripped.pullRequests.items.single.baseRef, 'main');
 
       final repo = await SiteContentRepositoryImpl.load(
         content: const JsonSiteContentDataSource(),

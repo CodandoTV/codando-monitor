@@ -240,7 +240,7 @@ a:hover {
 
 .dashboard-split {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.25rem;
   align-items: start;
 }
@@ -289,6 +289,7 @@ a:hover {
 }
 
 .issue-list,
+.pr-list,
 .release-list {
   list-style: none;
   margin: 0;
@@ -299,6 +300,7 @@ a:hover {
 }
 
 .issue-row,
+.pr-row,
 .release-item {
   padding: 0.65rem 0.75rem;
   border-radius: 8px;
@@ -332,6 +334,16 @@ a:hover {
 .release-repo {
   font-family: var(--font-mono);
   color: var(--accent);
+}
+
+.pr-branch {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
 }
 
 .issue-label {

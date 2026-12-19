@@ -12,11 +12,12 @@ void main() {
 
       final payload = await source.fetch();
       expect(payload.repos, isEmpty);
+      expect(payload.pullRequests, isEmpty);
       expect(payload.warnings, isNotEmpty);
       expect(payload.fetchedAtIso, '2026-12-14T15:00:00.000Z');
     });
 
-    test('paginates repos, filters PRs from issues, skips draft releases and merge commits', () async {
+    test('paginates repos, filters PRs from issues, excludes draft PRs/releases, and skips merge commits', () async {
       final source = GitHubMonitorSource(
         environment: const {},
         now: () => DateTime.utc(2026, 12, 14, 15, 0),
@@ -99,6 +100,40 @@ void main() {
                   'user': {'login': 'bob'},
                   'comments': 0,
                   'updated_at': '2026-12-14T11:00:00Z',
+                  'labels': [],
+                },
+              ],
+            );
+          }
+
+          if (path == '/repos/CodandoTV/alpha/pulls') {
+            return const GitHubApiResponse(
+              statusCode: 200,
+              body: [
+                {
+                  'id': 201,
+                  'number': 11,
+                  'title': 'Ready pull request',
+                  'html_url': 'https://github.com/CodandoTV/alpha/pull/11',
+                  'draft': false,
+                  'user': {'login': 'bob'},
+                  'updated_at': '2026-12-14T11:00:00Z',
+                  'base': {'ref': 'main'},
+                  'head': {'ref': 'feat/ready'},
+                  'labels': [
+                    {'name': 'enhancement', 'color': 'a2eeef'},
+                  ],
+                },
+                {
+                  'id': 202,
+                  'number': 12,
+                  'title': 'WIP draft pull request',
+                  'html_url': 'https://github.com/CodandoTV/alpha/pull/12',
+                  'draft': true,
+                  'user': {'login': 'charlie'},
+                  'updated_at': '2026-12-14T12:00:00Z',
+                  'base': {'ref': 'main'},
+                  'head': {'ref': 'feat/wip'},
                   'labels': [],
                 },
               ],
@@ -196,6 +231,12 @@ void main() {
       expect(payload.repos, hasLength(2));
       expect(payload.issues, hasLength(1));
       expect(payload.issues.first.title, 'Real issue');
+      expect(payload.pullRequests, hasLength(1));
+      expect(payload.pullRequests.first.title, 'Ready pull request');
+      expect(payload.pullRequests.first.author, 'bob');
+      expect(payload.pullRequests.first.baseRef, 'main');
+      expect(payload.pullRequests.first.headRef, 'feat/ready');
+      expect(payload.pullRequests.first.labels.single.name, 'enhancement');
       expect(payload.contributors, hasLength(1));
       expect(payload.releases, hasLength(1));
       expect(payload.releases.first.tagName, 'v1.0.0');
