@@ -1,4 +1,4 @@
-import 'package:codando_monitor_site/domain/models/monitor_data.dart';
+import 'package:codando_monitor_site/domain/models/monitor_snapshot.dart';
 
 enum PageId {
   home('home')
@@ -60,6 +60,14 @@ class DashboardCopy {
     required this.issuesShowAll,
     required this.issuesShowLess,
     required this.issuesComments,
+    required this.pullRequestsTitle,
+    required this.pullRequestsAllRepos,
+    required this.pullRequestsRenovate,
+    required this.pullRequestsViewOnGithub,
+    required this.pullRequestsEmpty,
+    required this.pullRequestsEmptyRepo,
+    required this.pullRequestsShowAll,
+    required this.pullRequestsShowLess,
     required this.releasesTitle,
     required this.releasesEmpty,
     required this.releasesPrerelease,
@@ -106,6 +114,14 @@ class DashboardCopy {
       issuesShowAll: json['issuesShowAll'] as String? ?? 'Show all ({n})',
       issuesShowLess: json['issuesShowLess'] as String? ?? 'Show less',
       issuesComments: json['issuesComments'] as String? ?? '{n} comments',
+      pullRequestsTitle: json['pullRequestsTitle'] as String? ?? 'Open pull requests',
+      pullRequestsAllRepos: json['pullRequestsAllRepos'] as String? ?? 'All repositories',
+      pullRequestsRenovate: json['pullRequestsRenovate'] as String? ?? 'Renovate',
+      pullRequestsViewOnGithub: json['pullRequestsViewOnGithub'] as String? ?? 'View on GitHub',
+      pullRequestsEmpty: json['pullRequestsEmpty'] as String? ?? 'No open pull requests.',
+      pullRequestsEmptyRepo: json['pullRequestsEmptyRepo'] as String? ?? 'No open pull requests in this repository.',
+      pullRequestsShowAll: json['pullRequestsShowAll'] as String? ?? 'Show all ({n})',
+      pullRequestsShowLess: json['pullRequestsShowLess'] as String? ?? 'Show less',
       releasesTitle: json['releasesTitle'] as String? ?? 'Latest releases',
       releasesEmpty: json['releasesEmpty'] as String? ?? 'No releases found.',
       releasesPrerelease: json['releasesPrerelease'] as String? ?? 'pre-release',
@@ -151,6 +167,14 @@ class DashboardCopy {
   final String issuesShowAll;
   final String issuesShowLess;
   final String issuesComments;
+  final String pullRequestsTitle;
+  final String pullRequestsAllRepos;
+  final String pullRequestsRenovate;
+  final String pullRequestsViewOnGithub;
+  final String pullRequestsEmpty;
+  final String pullRequestsEmptyRepo;
+  final String pullRequestsShowAll;
+  final String pullRequestsShowLess;
   final String releasesTitle;
   final String releasesEmpty;
   final String releasesPrerelease;
@@ -195,6 +219,14 @@ class DashboardCopy {
     'issuesShowAll': issuesShowAll,
     'issuesShowLess': issuesShowLess,
     'issuesComments': issuesComments,
+    'pullRequestsTitle': pullRequestsTitle,
+    'pullRequestsAllRepos': pullRequestsAllRepos,
+    'pullRequestsRenovate': pullRequestsRenovate,
+    'pullRequestsViewOnGithub': pullRequestsViewOnGithub,
+    'pullRequestsEmpty': pullRequestsEmpty,
+    'pullRequestsEmptyRepo': pullRequestsEmptyRepo,
+    'pullRequestsShowAll': pullRequestsShowAll,
+    'pullRequestsShowLess': pullRequestsShowLess,
     'releasesTitle': releasesTitle,
     'releasesEmpty': releasesEmpty,
     'releasesPrerelease': releasesPrerelease,

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:codando_monitor_site/domain/models/monitor_data.dart';
+import 'package:codando_monitor_site/domain/models/monitor_snapshot.dart';
 import 'package:codando_monitor_site/domain/models/site_catalog.dart';
 import 'package:codando_monitor_site/domain/models/site_content.dart';
 import 'package:codando_monitor_site/domain/site_paths.dart';

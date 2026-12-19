@@ -240,9 +240,34 @@ a:hover {
 
 .dashboard-split {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.25rem;
-  align-items: start;
+  align-items: stretch;
+}
+
+.issues-card,
+.pull-requests-card {
+  display: flex;
+  flex-direction: column;
+  height: 640px;
+}
+
+.panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-right: -0.5rem;
+  padding-right: 0.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.panel-body .milestone-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
 }
 
 .issues-controls {
@@ -259,6 +284,30 @@ a:hover {
   border-radius: 8px;
   padding: 0.35rem 0.6rem;
   font-size: 0.85rem;
+}
+
+.checkbox-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.82rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox-toggle:hover {
+  border-color: var(--accent);
+}
+
+.checkbox-toggle input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
 .milestone-groups {
@@ -289,6 +338,7 @@ a:hover {
 }
 
 .issue-list,
+.pr-list,
 .release-list {
   list-style: none;
   margin: 0;
@@ -299,6 +349,7 @@ a:hover {
 }
 
 .issue-row,
+.pr-row,
 .release-item {
   padding: 0.65rem 0.75rem;
   border-radius: 8px;
@@ -332,6 +383,16 @@ a:hover {
 .release-repo {
   font-family: var(--font-mono);
   color: var(--accent);
+}
+
+.pr-branch {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
 }
 
 .issue-label {
@@ -586,5 +647,11 @@ a:hover {
 
   .dashboard-split {
     grid-template-columns: 1fr;
+  }
+
+  .issues-card,
+  .pull-requests-card {
+    height: auto;
+    max-height: 70vh;
   }
 }

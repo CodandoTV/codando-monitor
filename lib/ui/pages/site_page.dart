@@ -2,6 +2,7 @@ import 'package:codando_monitor_site/domain/models/site_catalog.dart';
 import 'package:codando_monitor_site/domain/models/site_content.dart';
 import 'package:codando_monitor_site/ui/components/contributors_strip.dart';
 import 'package:codando_monitor_site/ui/components/issues_card.dart';
+import 'package:codando_monitor_site/ui/components/pull_requests_card.dart';
 import 'package:codando_monitor_site/ui/components/releases_card.dart';
 import 'package:codando_monitor_site/ui/components/repos_card.dart';
 import 'package:codando_monitor_site/ui/components/site_footer.dart';
@@ -48,12 +49,18 @@ class SitePageView extends StatelessComponent {
             issuesJson: snapshot.issues.toJson(),
             copyJson: copyJson,
           ),
-          ReleasesCard(
+          PullRequestsCard(
             lang: content.lang,
-            releasesJson: snapshot.releases.toJson(),
+            orgLogin: snapshot.org.login,
+            pullRequestsJson: snapshot.pullRequests.toJson(),
             copyJson: copyJson,
           ),
         ]),
+        ReleasesCard(
+          lang: content.lang,
+          releasesJson: snapshot.releases.toJson(),
+          copyJson: copyJson,
+        ),
         ReposCard(content: content, repos: snapshot.stars.topRepos),
       ]),
       SiteFooter(content: content),

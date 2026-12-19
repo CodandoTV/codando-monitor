@@ -18,6 +18,10 @@ void main() {
       expect(enPage.route, '/en');
       expect(enPage.switchHref, '../');
       expect(ptPage.alternates.map((a) => a.hreflang), ['pt-BR', 'en', 'x-default']);
+      expect(catalog.contentFor('pt-BR').copy.pullRequestsTitle, 'Pull requests abertos');
+      expect(catalog.contentFor('en').copy.pullRequestsTitle, 'Open pull requests');
+      expect(catalog.contentFor('pt-BR').copy.pullRequestsRenovate, 'Renovate');
+      expect(catalog.contentFor('en').copy.pullRequestsRenovate, 'Renovate');
     });
   });
 }

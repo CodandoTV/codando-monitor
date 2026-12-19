@@ -1,5 +1,5 @@
 import 'package:codando_monitor_site/domain/formatters.dart';
-import 'package:codando_monitor_site/domain/models/monitor_data.dart';
+import 'package:codando_monitor_site/domain/models/contributors_summary.dart';
 import 'package:codando_monitor_site/domain/models/site_content.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';

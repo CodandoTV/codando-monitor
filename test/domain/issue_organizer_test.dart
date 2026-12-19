@@ -1,5 +1,6 @@
 import 'package:codando_monitor_site/domain/issue_organizer.dart';
-import 'package:codando_monitor_site/domain/models/monitor_data.dart';
+import 'package:codando_monitor_site/domain/models/issue_milestone.dart';
+import 'package:codando_monitor_site/domain/models/open_issue.dart';
 import 'package:test/test.dart';
 
 OpenIssue _issue({
