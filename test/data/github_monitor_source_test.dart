@@ -17,6 +17,12 @@ void main() {
       expect(payload.fetchedAtIso, '2026-12-14T15:00:00.000Z');
     });
 
+    test('defaults maxIssues and maxPullRequests to 10', () {
+      final source = GitHubMonitorSource(environment: const {});
+      expect(source.maxIssues, 10);
+      expect(source.maxPullRequests, 10);
+    });
+
     test('paginates repos, filters PRs from issues, excludes draft PRs/releases, and skips merge commits', () async {
       final source = GitHubMonitorSource(
         environment: const {},
