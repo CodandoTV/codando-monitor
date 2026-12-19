@@ -28,9 +28,7 @@ class IssuesCard extends StatefulComponent {
 }
 
 class _IssuesCardState extends State<IssuesCard> {
-  static const _groupLimit = 10;
   String _selectedRepo = 'all';
-  bool _showAll = false;
 
   @override
   Component build(BuildContext context) {
@@ -47,8 +45,6 @@ class _IssuesCardState extends State<IssuesCard> {
       repo: activeRepo,
     );
 
-    final hasTruncatedGroup = groups.any((g) => g.issues.length > _groupLimit);
-
     return section(classes: 'card issues-card', [
       div(classes: 'card-header card-header-wrap', [
         div(classes: 'card-title-row', [
@@ -63,7 +59,6 @@ class _IssuesCardState extends State<IssuesCard> {
             value: activeRepo,
             onChange: (values) => setState(() {
               _selectedRepo = values.isNotEmpty ? values.first : 'all';
-              _showAll = false;
             }),
             [
               option(
@@ -90,32 +85,16 @@ class _IssuesCardState extends State<IssuesCard> {
           ),
         ]),
       ]),
-      if (filtered.isEmpty)
-        p(classes: 'empty-state', [
-          Component.text(activeRepo == 'all' ? copy.issuesEmpty : copy.issuesEmptyRepo),
-        ])
-      else
-        div(classes: 'milestone-groups', [
-          for (final group in groups) _buildGroup(group, copy, activeRepo),
-        ]),
-      if (hasTruncatedGroup)
-        div(classes: 'card-footer-action', [
-          button(
-            type: ButtonType.button,
-            classes: 'btn btn-ghost btn-sm',
-            onClick: () => setState(() => _showAll = !_showAll),
-            [
-              Component.text(
-                _showAll
-                    ? copy.issuesShowLess
-                    : MonitorFormatters.interpolate(
-                        copy.issuesShowAll,
-                        {'n': MonitorFormatters.formatInt(filtered.length, lang: component.lang)},
-                      ),
-              ),
-            ],
-          ),
-        ]),
+      div(classes: 'panel-body', [
+        if (filtered.isEmpty)
+          p(classes: 'empty-state', [
+            Component.text(activeRepo == 'all' ? copy.issuesEmpty : copy.issuesEmptyRepo),
+          ])
+        else
+          div(classes: 'milestone-groups', [
+            for (final group in groups) _buildGroup(group, copy, activeRepo),
+          ]),
+      ]),
     ]);
   }
 
@@ -128,10 +107,6 @@ class _IssuesCardState extends State<IssuesCard> {
           )
         : null;
 
-    final visibleIssues = _showAll || group.issues.length <= _groupLimit
-        ? group.issues
-        : group.issues.sublist(0, _groupLimit);
-
     return div(
       key: Key('milestone-$activeRepo-${group.title ?? "__none__"}'),
       classes: 'milestone-group',
@@ -141,7 +116,7 @@ class _IssuesCardState extends State<IssuesCard> {
           if (dueText != null) span(classes: 'milestone-due', [Component.text(dueText)]),
         ]),
         ul(classes: 'issue-list', [
-          for (final issue in visibleIssues)
+          for (final issue in group.issues)
             li(
               key: Key('issue-${issue.id}'),
               classes: 'issue-row',

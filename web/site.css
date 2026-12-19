@@ -242,7 +242,32 @@ a:hover {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.25rem;
-  align-items: start;
+  align-items: stretch;
+}
+
+.issues-card,
+.pull-requests-card {
+  display: flex;
+  flex-direction: column;
+  height: 640px;
+}
+
+.panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-right: -0.5rem;
+  padding-right: 0.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.panel-body .milestone-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
 }
 
 .issues-controls {
@@ -622,5 +647,11 @@ a:hover {
 
   .dashboard-split {
     grid-template-columns: 1fr;
+  }
+
+  .issues-card,
+  .pull-requests-card {
+    height: auto;
+    max-height: 70vh;
   }
 }

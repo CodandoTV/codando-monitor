@@ -28,10 +28,8 @@ class PullRequestsCard extends StatefulComponent {
 }
 
 class _PullRequestsCardState extends State<PullRequestsCard> {
-  static const _initialLimit = 10;
   String _selectedRepo = 'all';
   bool _includeRenovate = false;
-  bool _showAll = false;
 
   @override
   Component build(BuildContext context) {
@@ -53,9 +51,6 @@ class _PullRequestsCardState extends State<PullRequestsCard> {
       includeRenovate: _includeRenovate,
     );
 
-    final visible = _showAll || filtered.length <= _initialLimit ? filtered : filtered.sublist(0, _initialLimit);
-    final hasMore = filtered.length > _initialLimit;
-
     return section(classes: 'card pull-requests-card', [
       div(classes: 'card-header card-header-wrap', [
         div(classes: 'card-title-row', [
@@ -71,7 +66,6 @@ class _PullRequestsCardState extends State<PullRequestsCard> {
               checked: _includeRenovate,
               onChange: (checked) => setState(() {
                 _includeRenovate = checked;
-                _showAll = false;
               }),
             ),
             span([Component.text(copy.pullRequestsRenovate)]),
@@ -81,7 +75,6 @@ class _PullRequestsCardState extends State<PullRequestsCard> {
             value: activeRepo,
             onChange: (values) => setState(() {
               _selectedRepo = values.isNotEmpty ? values.first : 'all';
-              _showAll = false;
             }),
             [
               option(
@@ -108,32 +101,16 @@ class _PullRequestsCardState extends State<PullRequestsCard> {
           ),
         ]),
       ]),
-      if (filtered.isEmpty)
-        p(classes: 'empty-state', [
-          Component.text(activeRepo == 'all' ? copy.pullRequestsEmpty : copy.pullRequestsEmptyRepo),
-        ])
-      else
-        ul(classes: 'pr-list', [
-          for (final pr in visible) _buildPullRequest(pr),
-        ]),
-      if (hasMore)
-        div(classes: 'card-footer-action', [
-          button(
-            type: ButtonType.button,
-            classes: 'btn btn-ghost btn-sm',
-            onClick: () => setState(() => _showAll = !_showAll),
-            [
-              Component.text(
-                _showAll
-                    ? copy.pullRequestsShowLess
-                    : MonitorFormatters.interpolate(
-                        copy.pullRequestsShowAll,
-                        {'n': MonitorFormatters.formatInt(filtered.length, lang: component.lang)},
-                      ),
-              ),
-            ],
-          ),
-        ]),
+      div(classes: 'panel-body', [
+        if (filtered.isEmpty)
+          p(classes: 'empty-state', [
+            Component.text(activeRepo == 'all' ? copy.pullRequestsEmpty : copy.pullRequestsEmptyRepo),
+          ])
+        else
+          ul(classes: 'pr-list', [
+            for (final pr in filtered) _buildPullRequest(pr),
+          ]),
+      ]),
     ]);
   }
 
