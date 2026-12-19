@@ -15,20 +15,24 @@ class OpenIssue {
     this.milestone,
   });
 
-  factory OpenIssue.fromJson(Map<String, dynamic> json) {
+  factory OpenIssue.fromJson(Map<String, dynamic> json, {String? repo}) {
+    final user = json['user'] as Map<String, dynamic>?;
+    final milestoneJson = json['milestone'];
+    final repository = json['repository'] as Map<String, dynamic>?;
     return OpenIssue(
       id: json['id'] as int? ?? 0,
       number: json['number'] as int? ?? 0,
       title: json['title'] as String? ?? '',
-      htmlUrl: json['htmlUrl'] as String? ?? '',
-      repo: json['repo'] as String? ?? '',
-      author: json['author'] as String? ?? '',
+      htmlUrl: json['htmlUrl'] as String? ?? json['html_url'] as String? ?? '',
+      repo: repo ?? json['repo'] as String? ?? repository?['full_name'] as String? ?? '',
+      author: json['author'] is String ? json['author'] as String : (user?['login'] as String? ?? 'unknown'),
       comments: json['comments'] as int? ?? 0,
-      updatedAt: json['updatedAt'] as String? ?? '',
+      updatedAt: json['updatedAt'] as String? ?? json['updated_at'] as String? ?? '',
       labels: (json['labels'] as List<dynamic>? ?? const [])
-          .map((e) => IssueLabel.fromJson(e as Map<String, dynamic>))
+          .whereType<Map<String, dynamic>>()
+          .map(IssueLabel.fromJson)
           .toList(),
-      milestone: json['milestone'] != null ? IssueMilestone.fromJson(json['milestone'] as Map<String, dynamic>) : null,
+      milestone: milestoneJson is Map<String, dynamic> ? IssueMilestone.fromJson(milestoneJson) : null,
     );
   }
 

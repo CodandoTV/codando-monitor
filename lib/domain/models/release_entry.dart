@@ -10,15 +10,16 @@ class ReleaseEntry {
     required this.prerelease,
   });
 
-  factory ReleaseEntry.fromJson(Map<String, dynamic> json) {
+  factory ReleaseEntry.fromJson(Map<String, dynamic> json, {String? repo}) {
     return ReleaseEntry(
       id: json['id'] as int? ?? 0,
-      repo: json['repo'] as String? ?? '',
-      tagName: json['tagName'] as String? ?? '',
+      repo: repo ?? json['repo'] as String? ?? '',
+      tagName: json['tagName'] as String? ?? json['tag_name'] as String? ?? '',
       name: json['name'] as String? ?? '',
       body: json['body'] as String? ?? '',
-      htmlUrl: json['htmlUrl'] as String? ?? '',
-      publishedAt: json['publishedAt'] as String? ?? '',
+      htmlUrl: json['htmlUrl'] as String? ?? json['html_url'] as String? ?? '',
+      publishedAt:
+          json['publishedAt'] as String? ?? json['published_at'] as String? ?? json['created_at'] as String? ?? '',
       prerelease: json['prerelease'] as bool? ?? false,
     );
   }

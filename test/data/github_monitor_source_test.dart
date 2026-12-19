@@ -1,5 +1,11 @@
 import 'package:codando_monitor_site/data/github_monitor_source.dart';
 import 'package:codando_monitor_site/data/models/github_dto.dart';
+import 'package:codando_monitor_site/domain/models/commit_entry.dart';
+import 'package:codando_monitor_site/domain/models/contributor.dart';
+import 'package:codando_monitor_site/domain/models/open_issue.dart';
+import 'package:codando_monitor_site/domain/models/open_pull_request.dart';
+import 'package:codando_monitor_site/domain/models/org_profile.dart';
+import 'package:codando_monitor_site/domain/models/release_entry.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -248,6 +254,106 @@ void main() {
       expect(payload.releases.first.tagName, 'v1.0.0');
       expect(payload.commits, hasLength(1));
       expect(payload.commits.first.headline, 'feat: add feature');
+    });
+  });
+
+  group('Model fromJson conversion', () {
+    test('converts GitHub API maps and preserves toJson hydration round-trips', () {
+      final pr = OpenPullRequest.fromJson(
+        const {
+          'id': 201,
+          'number': 11,
+          'title': 'Ready pull request',
+          'html_url': 'https://github.com/CodandoTV/alpha/pull/11',
+          'user': {'login': 'bob'},
+          'updated_at': '2026-12-14T11:00:00Z',
+          'base': {'ref': 'main'},
+          'head': {'ref': 'feat/ready'},
+          'labels': [
+            {'name': 'enhancement', 'color': 'a2eeef'},
+          ],
+        },
+        repo: 'CodandoTV/alpha',
+      );
+      expect(pr.repo, 'CodandoTV/alpha');
+      expect(pr.author, 'bob');
+      expect(pr.baseRef, 'main');
+      expect(pr.headRef, 'feat/ready');
+      expect(pr.labels.single.name, 'enhancement');
+      expect(OpenPullRequest.fromJson(pr.toJson()).toJson(), pr.toJson());
+
+      final issue = OpenIssue.fromJson(
+        const {
+          'id': 1,
+          'number': 10,
+          'title': 'Real issue',
+          'html_url': 'https://github.com/CodandoTV/alpha/issues/10',
+          'user': {'login': 'alice'},
+          'comments': 2,
+          'updated_at': '2026-12-14T10:00:00Z',
+          'labels': [
+            {'name': 'bug', 'color': 'd73a4a'},
+          ],
+          'milestone': {'title': '1.0.0', 'due_on': '2026-12-31T00:00:00Z'},
+        },
+        repo: 'CodandoTV/alpha',
+      );
+      expect(issue.author, 'alice');
+      expect(issue.milestone?.dueOn, '2026-12-31T00:00:00Z');
+      expect(OpenIssue.fromJson(issue.toJson()).toJson(), issue.toJson());
+
+      final org = OrgProfile.fromJson(const {
+        'login': 'CodandoTV',
+        'name': '  ',
+        'avatar_url': 'https://github.com/CodandoTV.png',
+        'html_url': 'https://github.com/CodandoTV',
+        'public_repos': 12,
+      });
+      expect(org.name, 'CodandoTV');
+      expect(org.publicRepos, 12);
+      expect(OrgProfile.fromJson(org.toJson()).toJson(), org.toJson());
+
+      final contributor = Contributor.fromJson(const {
+        'login': 'renovate[bot]',
+        'avatar_url': 'https://a/renovate.png',
+        'contributions': 5,
+        'type': 'Bot',
+      });
+      expect(contributor.isBot, isTrue);
+      expect(contributor.htmlUrl, 'https://github.com/renovate[bot]');
+      expect(Contributor.fromJson(contributor.toJson()).toJson(), contributor.toJson());
+
+      final release = ReleaseEntry.fromJson(
+        const {
+          'id': 100,
+          'tag_name': 'v1.0.0',
+          'name': 'Release 1.0.0',
+          'body': 'Notes',
+          'html_url': 'https://github.com/CodandoTV/alpha/releases/tag/v1.0.0',
+          'created_at': '2026-12-14T09:00:00Z',
+          'prerelease': true,
+        },
+        repo: 'CodandoTV/alpha',
+      );
+      expect(release.tagName, 'v1.0.0');
+      expect(release.publishedAt, '2026-12-14T09:00:00Z');
+      expect(ReleaseEntry.fromJson(release.toJson()).toJson(), release.toJson());
+
+      final commit = CommitEntry.fromJson(const {
+        'sha': 'abc',
+        'html_url': 'https://github.com/CodandoTV/alpha/commit/abc',
+        'commit': {
+          'message': 'feat: add feature\n\ndetailed body',
+          'committer': {'date': '2026-12-14T08:00:00Z'},
+          'author': {'name': 'Alice'},
+        },
+        'author': {'login': 'alice'},
+        'repository': {'full_name': 'CodandoTV/alpha'},
+      });
+      expect(commit.headline, 'feat: add feature');
+      expect(commit.author, 'alice');
+      expect(commit.repo, 'CodandoTV/alpha');
+      expect(CommitEntry.fromJson(commit.toJson()).toJson(), commit.toJson());
     });
   });
 }

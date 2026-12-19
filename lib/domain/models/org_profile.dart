@@ -7,13 +7,23 @@ class OrgProfile {
     required this.publicRepos,
   });
 
-  factory OrgProfile.fromJson(Map<String, dynamic> json) {
+  factory OrgProfile.fallback([String login = 'CodandoTV']) {
+    return OrgProfile.fromJson(const {}, defaultLogin: login);
+  }
+
+  factory OrgProfile.fromJson(
+    Map<String, dynamic> json, {
+    String defaultLogin = 'CodandoTV',
+  }) {
+    final login = json['login'] as String? ?? defaultLogin;
+    final rawName = json['name'] as String?;
     return OrgProfile(
-      login: json['login'] as String? ?? 'CodandoTV',
-      name: json['name'] as String? ?? 'CodandoTV',
-      avatarUrl: json['avatarUrl'] as String? ?? '',
-      htmlUrl: json['htmlUrl'] as String? ?? 'https://github.com/CodandoTV',
-      publicRepos: json['publicRepos'] as int? ?? 0,
+      login: login,
+      name: rawName != null && rawName.trim().isNotEmpty ? rawName : defaultLogin,
+      avatarUrl:
+          json['avatarUrl'] as String? ?? json['avatar_url'] as String? ?? 'https://github.com/$defaultLogin.png',
+      htmlUrl: json['htmlUrl'] as String? ?? json['html_url'] as String? ?? 'https://github.com/$defaultLogin',
+      publicRepos: json['publicRepos'] as int? ?? json['public_repos'] as int? ?? 0,
     );
   }
 

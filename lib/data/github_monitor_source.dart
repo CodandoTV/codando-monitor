@@ -5,8 +5,6 @@ import 'dart:io';
 import 'package:codando_monitor_site/data/models/github_dto.dart';
 import 'package:codando_monitor_site/domain/models/commit_entry.dart';
 import 'package:codando_monitor_site/domain/models/contributor.dart';
-import 'package:codando_monitor_site/domain/models/issue_label.dart';
-import 'package:codando_monitor_site/domain/models/issue_milestone.dart';
 import 'package:codando_monitor_site/domain/models/open_issue.dart';
 import 'package:codando_monitor_site/domain/models/open_pull_request.dart';
 import 'package:codando_monitor_site/domain/models/org_profile.dart';
@@ -72,13 +70,7 @@ class GitHubMonitorSource {
 
     if (_env['MONITOR_SKIP_GITHUB'] == '1') {
       return RawMonitorPayload(
-        org: OrgProfile(
-          login: orgLogin,
-          name: orgLogin,
-          avatarUrl: 'https://github.com/$orgLogin.png',
-          htmlUrl: 'https://github.com/$orgLogin',
-          publicRepos: 0,
-        ),
+        org: OrgProfile.fallback(orgLogin),
         repos: const [],
         issues: const [],
         pullRequests: const [],
@@ -135,27 +127,14 @@ class GitHubMonitorSource {
   }
 
   Future<OrgProfile> _fetchOrg(List<String> warnings) async {
-    final fallback = OrgProfile(
-      login: orgLogin,
-      name: orgLogin,
-      avatarUrl: 'https://github.com/$orgLogin.png',
-      htmlUrl: 'https://github.com/$orgLogin',
-      publicRepos: 0,
-    );
+    final fallback = OrgProfile.fallback(orgLogin);
     try {
       final res = await _fetcher(Uri.parse('$_apiBase/orgs/$orgLogin'), _headers());
       if (res.statusCode != 200 || res.body is! Map<String, dynamic>) {
         warnings.add('Org profile unavailable (HTTP ${res.statusCode}).');
         return fallback;
       }
-      final json = res.body as Map<String, dynamic>;
-      return OrgProfile(
-        login: json['login'] as String? ?? orgLogin,
-        name: (json['name'] as String?)?.trim().isNotEmpty == true ? json['name'] as String : orgLogin,
-        avatarUrl: json['avatar_url'] as String? ?? fallback.avatarUrl,
-        htmlUrl: json['html_url'] as String? ?? fallback.htmlUrl,
-        publicRepos: json['public_repos'] as int? ?? 0,
-      );
+      return OrgProfile.fromJson(res.body as Map<String, dynamic>, defaultLogin: orgLogin);
     } catch (e) {
       warnings.add('Org profile fetch failed: $e');
       return fallback;
@@ -185,37 +164,7 @@ class GitHubMonitorSource {
         for (final item in raw) {
           if (item.containsKey('pull_request')) continue;
           if (collected.length >= maxIssues) break;
-          final user = item['user'] as Map<String, dynamic>?;
-          final milestoneJson = item['milestone'] as Map<String, dynamic>?;
-          final labelsJson = item['labels'] as List<dynamic>? ?? const [];
-
-          collected.add(
-            OpenIssue(
-              id: item['id'] as int? ?? 0,
-              number: item['number'] as int? ?? 0,
-              title: item['title'] as String? ?? '',
-              htmlUrl: item['html_url'] as String? ?? '',
-              repo: repo.fullName,
-              author: user?['login'] as String? ?? 'unknown',
-              comments: item['comments'] as int? ?? 0,
-              updatedAt: item['updated_at'] as String? ?? '',
-              labels: labelsJson
-                  .whereType<Map<String, dynamic>>()
-                  .map(
-                    (l) => IssueLabel(
-                      name: l['name'] as String? ?? '',
-                      color: l['color'] as String? ?? '6cc79a',
-                    ),
-                  )
-                  .toList(),
-              milestone: milestoneJson != null
-                  ? IssueMilestone(
-                      title: milestoneJson['title'] as String? ?? '',
-                      dueOn: milestoneJson['due_on'] as String?,
-                    )
-                  : null,
-            ),
-          );
+          collected.add(OpenIssue.fromJson(item, repo: repo.fullName));
         }
       } catch (e) {
         warnings.add('Issues fetch failed for ${repo.fullName}: $e');
@@ -237,33 +186,7 @@ class GitHubMonitorSource {
         for (final item in raw) {
           if (item['draft'] as bool? ?? false) continue;
           if (collected.length >= maxPullRequests) break;
-          final user = item['user'] as Map<String, dynamic>?;
-          final base = item['base'] as Map<String, dynamic>?;
-          final head = item['head'] as Map<String, dynamic>?;
-          final labelsJson = item['labels'] as List<dynamic>? ?? const [];
-
-          collected.add(
-            OpenPullRequest(
-              id: item['id'] as int? ?? 0,
-              number: item['number'] as int? ?? 0,
-              title: item['title'] as String? ?? '',
-              htmlUrl: item['html_url'] as String? ?? '',
-              repo: repo.fullName,
-              author: user?['login'] as String? ?? 'unknown',
-              updatedAt: item['updated_at'] as String? ?? '',
-              baseRef: base?['ref'] as String? ?? '',
-              headRef: head?['ref'] as String? ?? '',
-              labels: labelsJson
-                  .whereType<Map<String, dynamic>>()
-                  .map(
-                    (l) => IssueLabel(
-                      name: l['name'] as String? ?? '',
-                      color: l['color'] as String? ?? '6cc79a',
-                    ),
-                  )
-                  .toList(),
-            ),
-          );
+          collected.add(OpenPullRequest.fromJson(item, repo: repo.fullName));
         }
       } catch (e) {
         warnings.add('Pull requests fetch failed for ${repo.fullName}: $e');
@@ -275,7 +198,7 @@ class GitHubMonitorSource {
   }
 
   Future<List<Contributor>> _fetchContributors(List<GitHubRepoDto> repos, List<String> warnings) async {
-    final byLogin = <String, _MutableContributor>{};
+    final byLogin = <String, Contributor>{};
     await _forEachBounded(repos, (repo) async {
       try {
         final res = await _fetcher(
@@ -288,42 +211,19 @@ class GitHubMonitorSource {
           return;
         }
         for (final item in (res.body as List<dynamic>).whereType<Map<String, dynamic>>()) {
-          final login = item['login'] as String? ?? '';
-          if (login.isEmpty) continue;
-          final count = item['contributions'] as int? ?? 0;
-          final type = item['type'] as String? ?? 'User';
-          final existing = byLogin[login];
-          if (existing != null) {
-            existing.contributions += count;
-          } else {
-            byLogin[login] = _MutableContributor(
-              login: login,
-              avatarUrl: item['avatar_url'] as String? ?? '',
-              htmlUrl: item['html_url'] as String? ?? 'https://github.com/$login',
-              contributions: count,
-              isBot: type == 'Bot' || login.endsWith('[bot]'),
-            );
-          }
+          final contributor = Contributor.fromJson(item);
+          if (contributor.login.isEmpty) continue;
+          final existing = byLogin[contributor.login];
+          byLogin[contributor.login] = existing != null
+              ? existing.addContributions(contributor.contributions)
+              : contributor;
         }
       } catch (e) {
         warnings.add('Contributors fetch failed for ${repo.fullName}: $e');
       }
     });
 
-    final result =
-        byLogin.values
-            .map(
-              (c) => Contributor(
-                login: c.login,
-                avatarUrl: c.avatarUrl,
-                htmlUrl: c.htmlUrl,
-                contributions: c.contributions,
-                isBot: c.isBot,
-              ),
-            )
-            .toList()
-          ..sort((a, b) => b.contributions.compareTo(a.contributions));
-    return result;
+    return byLogin.values.toList()..sort((a, b) => b.contributions.compareTo(a.contributions));
   }
 
   Future<List<ReleaseEntry>> _fetchReleases(List<GitHubRepoDto> repos, List<String> warnings) async {
@@ -341,19 +241,7 @@ class GitHubMonitorSource {
         }
         for (final item in (res.body as List<dynamic>).whereType<Map<String, dynamic>>()) {
           if (item['draft'] as bool? ?? false) continue;
-          final publishedAt = item['published_at'] as String? ?? item['created_at'] as String? ?? '';
-          collected.add(
-            ReleaseEntry(
-              id: item['id'] as int? ?? 0,
-              repo: repo.fullName,
-              tagName: item['tag_name'] as String? ?? '',
-              name: item['name'] as String? ?? '',
-              body: item['body'] as String? ?? '',
-              htmlUrl: item['html_url'] as String? ?? '',
-              publishedAt: publishedAt,
-              prerelease: item['prerelease'] as bool? ?? false,
-            ),
-          );
+          collected.add(ReleaseEntry.fromJson(item, repo: repo.fullName));
         }
       } catch (e) {
         warnings.add('Releases fetch failed for ${repo.fullName}: $e');
@@ -391,25 +279,7 @@ class GitHubMonitorSource {
       for (final item in items.whereType<Map<String, dynamic>>()) {
         final parents = item['parents'] as List<dynamic>? ?? const [];
         if (parents.length > 1) continue; // skip merge commits
-
-        final commit = item['commit'] as Map<String, dynamic>? ?? const {};
-        final message = commit['message'] as String? ?? '';
-        final headline = message.split('\n').first.trim();
-        final committer = commit['committer'] as Map<String, dynamic>? ?? const {};
-        final author = item['author'] as Map<String, dynamic>?;
-        final repo = item['repository'] as Map<String, dynamic>? ?? const {};
-
-        commits.add(
-          CommitEntry(
-            sha: item['sha'] as String? ?? '',
-            repo: repo['full_name'] as String? ?? '',
-            headline: headline,
-            author:
-                author?['login'] as String? ?? (commit['author'] as Map<String, dynamic>?)?['name'] as String? ?? '',
-            date: committer['date'] as String? ?? '',
-            htmlUrl: item['html_url'] as String? ?? '',
-          ),
-        );
+        commits.add(CommitEntry.fromJson(item));
       }
       return commits;
     } catch (e) {
@@ -485,20 +355,4 @@ class GitHubMonitorSource {
       client.close(force: true);
     }
   }
-}
-
-class _MutableContributor {
-  _MutableContributor({
-    required this.login,
-    required this.avatarUrl,
-    required this.htmlUrl,
-    required this.contributions,
-    required this.isBot,
-  });
-
-  final String login;
-  final String avatarUrl;
-  final String htmlUrl;
-  int contributions;
-  final bool isBot;
 }

@@ -14,10 +14,10 @@ class RepoSummary {
   factory RepoSummary.fromJson(Map<String, dynamic> json) {
     return RepoSummary(
       name: json['name'] as String? ?? '',
-      fullName: json['fullName'] as String? ?? '',
-      htmlUrl: json['htmlUrl'] as String? ?? '',
-      stars: json['stars'] as int? ?? 0,
-      openIssues: json['openIssues'] as int? ?? 0,
+      fullName: json['fullName'] as String? ?? json['full_name'] as String? ?? '',
+      htmlUrl: json['htmlUrl'] as String? ?? json['html_url'] as String? ?? '',
+      stars: json['stars'] as int? ?? json['stargazers_count'] as int? ?? 0,
+      openIssues: json['openIssues'] as int? ?? json['open_issues_count'] as int? ?? 0,
       language: json['language'] as String?,
       archived: json['archived'] as bool? ?? false,
       fork: json['fork'] as bool? ?? false,
