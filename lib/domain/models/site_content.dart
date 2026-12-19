@@ -62,6 +62,7 @@ class DashboardCopy {
     required this.issuesComments,
     required this.pullRequestsTitle,
     required this.pullRequestsAllRepos,
+    required this.pullRequestsRenovate,
     required this.pullRequestsViewOnGithub,
     required this.pullRequestsEmpty,
     required this.pullRequestsEmptyRepo,
@@ -115,6 +116,7 @@ class DashboardCopy {
       issuesComments: json['issuesComments'] as String? ?? '{n} comments',
       pullRequestsTitle: json['pullRequestsTitle'] as String? ?? 'Open pull requests',
       pullRequestsAllRepos: json['pullRequestsAllRepos'] as String? ?? 'All repositories',
+      pullRequestsRenovate: json['pullRequestsRenovate'] as String? ?? 'Renovate',
       pullRequestsViewOnGithub: json['pullRequestsViewOnGithub'] as String? ?? 'View on GitHub',
       pullRequestsEmpty: json['pullRequestsEmpty'] as String? ?? 'No open pull requests.',
       pullRequestsEmptyRepo: json['pullRequestsEmptyRepo'] as String? ?? 'No open pull requests in this repository.',
@@ -167,6 +169,7 @@ class DashboardCopy {
   final String issuesComments;
   final String pullRequestsTitle;
   final String pullRequestsAllRepos;
+  final String pullRequestsRenovate;
   final String pullRequestsViewOnGithub;
   final String pullRequestsEmpty;
   final String pullRequestsEmptyRepo;
@@ -218,6 +221,7 @@ class DashboardCopy {
     'issuesComments': issuesComments,
     'pullRequestsTitle': pullRequestsTitle,
     'pullRequestsAllRepos': pullRequestsAllRepos,
+    'pullRequestsRenovate': pullRequestsRenovate,
     'pullRequestsViewOnGithub': pullRequestsViewOnGithub,
     'pullRequestsEmpty': pullRequestsEmpty,
     'pullRequestsEmptyRepo': pullRequestsEmptyRepo,

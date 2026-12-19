@@ -5,8 +5,8 @@ import 'package:codando_monitor_site/domain/pull_request_organizer.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
-/// Interactive `@client` card for filtering non-draft open pull requests by repository
-/// and expanding/collapsing long lists.
+/// Interactive `@client` card for filtering non-draft open pull requests by repository,
+/// toggling Renovate PRs, and expanding/collapsing long lists.
 @client
 class PullRequestsCard extends StatefulComponent {
   const PullRequestsCard({
@@ -29,20 +29,27 @@ class PullRequestsCard extends StatefulComponent {
 class _PullRequestsCardState extends State<PullRequestsCard> {
   static const _initialLimit = 10;
   String _selectedRepo = 'all';
+  bool _includeRenovate = false;
   bool _showAll = false;
 
   @override
   Component build(BuildContext context) {
     final summary = PullRequestsSummary.fromJson(component.pullRequestsJson);
     final copy = DashboardCopy.fromJson(component.copyJson);
+    final renovateFiltered = PullRequestOrganizer.filterRenovate(
+      summary.items,
+      includeRenovate: _includeRenovate,
+    );
+    final repoCounts = PullRequestOrganizer.pullRequestCounts(renovateFiltered);
     final hasSelectedRepo =
         _selectedRepo == 'all' ||
-        summary.countsByRepo.any((entry) => entry.repo.trim().toLowerCase() == _selectedRepo.trim().toLowerCase());
+        repoCounts.any((entry) => entry.repo.trim().toLowerCase() == _selectedRepo.trim().toLowerCase());
     final activeRepo = hasSelectedRepo ? _selectedRepo : 'all';
-    final filtered = PullRequestOrganizer.filterByRepo(summary.items, activeRepo);
+    final filtered = PullRequestOrganizer.filterByRepo(renovateFiltered, activeRepo);
     final githubTarget = PullRequestOrganizer.pullRequestsTarget(
       orgLogin: component.orgLogin,
       repo: activeRepo,
+      includeRenovate: _includeRenovate,
     );
 
     final visible = _showAll || filtered.length <= _initialLimit ? filtered : filtered.sublist(0, _initialLimit);
@@ -57,6 +64,17 @@ class _PullRequestsCardState extends State<PullRequestsCard> {
           ]),
         ]),
         div(classes: 'issues-controls', [
+          label(classes: 'checkbox-toggle', [
+            input<bool>(
+              type: InputType.checkbox,
+              checked: _includeRenovate,
+              onChange: (checked) => setState(() {
+                _includeRenovate = checked;
+                _showAll = false;
+              }),
+            ),
+            span([Component.text(copy.pullRequestsRenovate)]),
+          ]),
           select(
             classes: 'repo-select',
             value: activeRepo,
@@ -69,9 +87,9 @@ class _PullRequestsCardState extends State<PullRequestsCard> {
                 key: const Key('pr-repo-opt-all'),
                 value: 'all',
                 selected: activeRepo == 'all',
-                [Component.text('${copy.pullRequestsAllRepos} (${summary.totalOpen})')],
+                [Component.text('${copy.pullRequestsAllRepos} (${renovateFiltered.length})')],
               ),
-              for (final entry in summary.countsByRepo)
+              for (final entry in repoCounts)
                 option(
                   key: Key('pr-repo-opt-${entry.repo}'),
                   value: entry.repo,

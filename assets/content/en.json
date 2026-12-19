@@ -37,6 +37,7 @@
     "issuesComments": "{n} comments",
     "pullRequestsTitle": "Open pull requests",
     "pullRequestsAllRepos": "All repositories",
+    "pullRequestsRenovate": "Renovate",
     "pullRequestsViewOnGithub": "View on GitHub",
     "pullRequestsEmpty": "No open pull requests found.",
     "pullRequestsEmptyRepo": "No open pull requests in this repository.",

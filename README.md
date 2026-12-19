@@ -7,7 +7,7 @@ Bilingual (**PT-BR** at `/` and **English** at `/en`) static [Jaspr](https://jas
 - **KPI Summary**: Open issues, total stars across public repositories, and contributor count.
 - **Interactive Contributors Strip**: Top 5 contributors with `+N` / "Show less" expansion.
 - **Open Issues Explorer**: Filter by repository, group by milestone (with natural version sorting and due dates), and expand long lists.
-- **Open Pull Requests Panel**: Filter non-draft open pull requests by repository, view target branches and labels, and jump to GitHub.
+- **Open Pull Requests Panel**: Filter non-draft open pull requests by repository, toggle Renovate PRs, view target branches and labels, and jump to GitHub.
 - **Latest Releases**: Recent non-draft releases with expandable plain-text release notes.
 - **Top Repositories**: Top 8 public repositories by star count.
 - **WhatsApp Community Digest**: One-click editable Brazilian Portuguese summary with clipboard copy and `wa.me` share link.

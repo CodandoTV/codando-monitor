@@ -261,6 +261,30 @@ a:hover {
   font-size: 0.85rem;
 }
 
+.checkbox-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.82rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox-toggle:hover {
+  border-color: var(--accent);
+}
+
+.checkbox-toggle input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 .milestone-groups {
   display: flex;
   flex-direction: column;
