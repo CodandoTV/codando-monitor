@@ -79,7 +79,7 @@ abstract final class MonitorFormatters {
     return '${months[parsed.month - 1]} ${parsed.day}, ${parsed.year}';
   }
 
-  /// Formats an ISO-8601 timestamp into `HHh MMmin SSse` in BRT (`UTC-3`).
+  /// Formats an ISO-8601 timestamp into `HHh MMmin` in BRT (`UTC-3`).
   static String formatTime(String iso) {
     if (iso.isEmpty) return '';
     final parsed = DateTime.tryParse(iso)?.toUtc();
@@ -88,8 +88,7 @@ abstract final class MonitorFormatters {
     final brt = parsed.subtract(const Duration(hours: 3));
     final h = brt.hour.toString().padLeft(2, '0');
     final m = brt.minute.toString().padLeft(2, '0');
-    final s = brt.second.toString().padLeft(2, '0');
-    return '${h}h ${m}min ${s}se';
+    return '${h}h ${m}min';
   }
 
   /// Replaces `{key}` placeholders in [template] with values from [values].
