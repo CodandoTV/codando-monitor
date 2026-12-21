@@ -26,8 +26,9 @@ void main() {
       expect(MonitorFormatters.formatDate('2026-12-20T00:00:00Z', lang: 'en'), 'Dec 20, 2026');
     });
 
-    test('formatTime formats ISO timestamps as HHh MMmin SSse', () {
-      expect(MonitorFormatters.formatTime('2026-12-20T11:12:01Z'), '11h 12min 01se');
+    test('formatTime formats ISO timestamps as HHh MMmin SSse in BRT (UTC-3)', () {
+      expect(MonitorFormatters.formatTime('2026-12-20T14:12:01Z'), '11h 12min 01se');
+      expect(MonitorFormatters.formatTime('2026-12-21T03:23:45Z'), '00h 23min 45se');
       expect(MonitorFormatters.formatTime(''), '');
       expect(MonitorFormatters.formatTime('invalid'), '');
     });
