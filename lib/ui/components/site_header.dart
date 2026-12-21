@@ -27,9 +27,9 @@ class SiteHeader extends StatelessComponent {
       copy.reposCount,
       {'n': MonitorFormatters.formatInt(snapshot.stars.repoCount, lang: content.lang)},
     );
-    final updatedAgo = MonitorFormatters.timeAgo(snapshot.fetchedAtIso, lang: content.lang);
-    final updatedText = updatedAgo.isNotEmpty
-        ? MonitorFormatters.interpolate(copy.updatedAt, {'time': updatedAgo})
+    final updatedTime = MonitorFormatters.formatTime(snapshot.fetchedAtIso);
+    final updatedText = updatedTime.isNotEmpty
+        ? MonitorFormatters.interpolate(copy.updatedAt, {'time': updatedTime})
         : '';
 
     return header(classes: 'site-header', [

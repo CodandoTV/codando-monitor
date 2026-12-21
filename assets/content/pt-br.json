@@ -13,7 +13,7 @@
   },
   "copy": {
     "reposCount": "{n} repositórios",
-    "updatedAt": "Atualizado {time}",
+    "updatedAt": "Última atualização às {time}",
     "warningsPrefix": "Dados parciais:",
     "statOpenIssues": "Issues abertas",
     "statOpenIssuesHint": "Issues abertas nos repositórios públicos",
