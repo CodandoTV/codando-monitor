@@ -185,6 +185,9 @@ class GitHubMonitorSource {
         );
         for (final item in raw) {
           if (item['draft'] as bool? ?? false) continue;
+          if (item['merged_at'] != null) continue;
+          final state = item['state'] as String?;
+          if (state != null && state != 'open') continue;
           if (collected.length >= maxPullRequests) break;
           collected.add(OpenPullRequest.fromJson(item, repo: repo.fullName));
         }
