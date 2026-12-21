@@ -79,6 +79,18 @@ abstract final class MonitorFormatters {
     return '${months[parsed.month - 1]} ${parsed.day}, ${parsed.year}';
   }
 
+  /// Formats an ISO-8601 timestamp into `HHh MMmin SSse` (UTC).
+  static String formatTime(String iso) {
+    if (iso.isEmpty) return '';
+    final parsed = DateTime.tryParse(iso)?.toUtc();
+    if (parsed == null) return '';
+
+    final h = parsed.hour.toString().padLeft(2, '0');
+    final m = parsed.minute.toString().padLeft(2, '0');
+    final s = parsed.second.toString().padLeft(2, '0');
+    return '${h}h ${m}min ${s}se';
+  }
+
   /// Replaces `{key}` placeholders in [template] with values from [values].
   static String interpolate(String template, Map<String, String> values) {
     var result = template;

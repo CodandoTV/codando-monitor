@@ -25,5 +25,11 @@ void main() {
       expect(MonitorFormatters.formatDate('2026-12-20T00:00:00Z', lang: 'pt-BR'), '20/12/2026');
       expect(MonitorFormatters.formatDate('2026-12-20T00:00:00Z', lang: 'en'), 'Dec 20, 2026');
     });
+
+    test('formatTime formats ISO timestamps as HHh MMmin SSse', () {
+      expect(MonitorFormatters.formatTime('2026-12-20T11:12:01Z'), '11h 12min 01se');
+      expect(MonitorFormatters.formatTime(''), '');
+      expect(MonitorFormatters.formatTime('invalid'), '');
+    });
   });
 }
