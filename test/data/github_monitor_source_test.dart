@@ -309,6 +309,78 @@ void main() {
       expect(payload.commits, hasLength(1));
       expect(payload.commits.first.headline, 'feat: add feature');
     });
+
+    test('excludes merged and closed pull requests from open pull requests', () async {
+      final source = GitHubMonitorSource(
+        orgLogin: 'CodandoTV',
+        now: () => DateTime.utc(2026, 12, 14, 12),
+        fetcher: (uri, headers) async {
+          final path = uri.path;
+          if (path == '/orgs/CodandoTV') {
+            return const GitHubApiResponse(statusCode: 200, body: {'login': 'CodandoTV'});
+          }
+          if (path == '/orgs/CodandoTV/repos') {
+            return const GitHubApiResponse(
+              statusCode: 200,
+              body: [
+                {'name': 'alpha', 'full_name': 'CodandoTV/alpha', 'open_issues_count': 3, 'fork': false},
+              ],
+            );
+          }
+          if (path == '/repos/CodandoTV/alpha/pulls') {
+            return const GitHubApiResponse(
+              statusCode: 200,
+              body: [
+                {
+                  'id': 301,
+                  'number': 21,
+                  'title': 'Open PR',
+                  'html_url': 'https://github.com/CodandoTV/alpha/pull/21',
+                  'draft': false,
+                  'state': 'open',
+                  'merged_at': null,
+                  'updated_at': '2026-12-14T10:00:00Z',
+                  'user': {'login': 'alice'},
+                  'base': {'ref': 'main'},
+                  'head': {'ref': 'feat/open'},
+                },
+                {
+                  'id': 302,
+                  'number': 22,
+                  'title': 'Already merged PR',
+                  'html_url': 'https://github.com/CodandoTV/alpha/pull/22',
+                  'draft': false,
+                  'state': 'open',
+                  'merged_at': '2026-12-14T09:30:00Z',
+                  'updated_at': '2026-12-14T09:30:00Z',
+                  'user': {'login': 'bob'},
+                  'base': {'ref': 'main'},
+                  'head': {'ref': 'feat/merged'},
+                },
+                {
+                  'id': 303,
+                  'number': 23,
+                  'title': 'Closed PR',
+                  'html_url': 'https://github.com/CodandoTV/alpha/pull/23',
+                  'draft': false,
+                  'state': 'closed',
+                  'merged_at': null,
+                  'updated_at': '2026-12-14T09:00:00Z',
+                  'user': {'login': 'carol'},
+                  'base': {'ref': 'main'},
+                  'head': {'ref': 'feat/closed'},
+                },
+              ],
+            );
+          }
+          return const GitHubApiResponse(statusCode: 200, body: []);
+        },
+      );
+
+      final payload = await source.fetch();
+      expect(payload.pullRequests, hasLength(1));
+      expect(payload.pullRequests.single.title, 'Open PR');
+    });
   });
 
   group('Model fromJson conversion', () {
